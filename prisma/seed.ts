@@ -1,10 +1,8 @@
 import "dotenv/config";
-import fs from "fs/promises";
-import path from "path";
-import crypto from "crypto";
 import { PrismaClient, ClinicRole, AssessmentStatus, AppointmentStatus, TreatmentPlanStatus, TreatmentItemStatus, InvoiceStatus, PaymentMethod, DocumentCategory } from "@prisma/client";
 import { hashPassword } from "../src/lib/auth/password";
 import { computeLineTotalMinor, computeTreatmentPlanTotals, computeInvoiceFinancials } from "../src/lib/money";
+import { savePrivateFile } from "../src/lib/storage/private-storage";
 
 const prisma = new PrismaClient();
 
@@ -708,10 +706,6 @@ async function main() {
   }
 
   // ── 10. Sample Private Non-Sensitive Documents ───────────────────────
-  const storageRoot = path.resolve(process.cwd(), process.env.STORAGE_ROOT || "./storage");
-  const clinic1Storage = path.join(storageRoot, clinic1.id);
-  await fs.mkdir(clinic1Storage, { recursive: true });
-
   const sampleDocs: Array<{ title: string; category: DocumentCategory; ext: string; mime: string; patientIdx: number }> = [
     { title: "Demo ortopan (sintetički uzorak)", category: "XRAY", ext: "png", mime: "image/png", patientIdx: 0 },
     { title: "Pristanak za endodontski zahvat (obrazac)", category: "CONSENT_FORM", ext: "pdf", mime: "application/pdf", patientIdx: 0 },
@@ -722,9 +716,8 @@ async function main() {
   ];
 
   for (const d of sampleDocs) {
-    const key = `${clinic1.id}/${crypto.randomUUID()}.${d.ext}`;
     const buf = d.ext === "png" ? createMinimalPngBuffer() : createMinimalPdfBuffer(d.title);
-    await fs.writeFile(path.join(storageRoot, key), buf);
+    const key = await savePrivateFile({ clinicId: clinic1.id, buffer: buf, extension: d.ext });
     await prisma.patientDocument.create({
       data: {
         clinicId: clinic1.id,
