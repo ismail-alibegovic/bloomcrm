@@ -61,6 +61,8 @@ describe("Dentora Integration, Workflows A-H & Security Isolation", () => {
   let createdPlanId = "";
   let createdPlanItemId = "";
   let createdInvoiceId = "";
+  // Unique future week per test run so repeated runs against a seeded DB never collide on slots
+  const runWeekOffsetDays = 35 + (Math.floor(Date.now() / 1000) % 150) * 7;
 
   beforeAll(async () => {
     const health = await fetch(`${BASE_URL}/api/health`);
@@ -145,10 +147,10 @@ describe("Dentora Integration, Workflows A-H & Security Isolation", () => {
     expect(mh.status).toBe(200);
     expect(mh.json!.medicalHistory.allergies).toEqual(["Penicilin"]);
 
-    // Find a Monday 3 weeks out (outside 12-day seeded range) at 09:00 UTC (10:00 Sarajevo)
+    // Find an unused Monday weeks out at 09:00 UTC (10:00 Sarajevo)
     const now = new Date();
     const daysUntilMon = ((8 - now.getUTCDay()) % 7) || 7;
-    const mon = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + daysUntilMon + 21, 9, 0, 0));
+    const mon = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + daysUntilMon + runWeekOffsetDays, 9, 0, 0));
     const monEnd = new Date(mon.getTime() + 30 * 60000);
 
     const appt = await api("/api/appointments", receptionistCookie, {
@@ -292,10 +294,10 @@ describe("Dentora Integration, Workflows A-H & Security Isolation", () => {
     createdPlanId = plan.json!.treatmentPlan.id;
     createdPlanItemId = plan.json!.treatmentPlan.items[0].id;
 
-    // Schedule treatment item on a Tuesday 3 weeks out (outside 12-day seeded range)
+    // Schedule treatment item on an unused Tuesday weeks out
     const now = new Date();
     const daysUntilTue = ((9 - now.getUTCDay()) % 7) || 7;
-    const tue = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + daysUntilTue + 21, 10, 0, 0));
+    const tue = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + daysUntilTue + runWeekOffsetDays, 10, 0, 0));
 
     const sched = await api(`/api/treatment-items/${createdPlanItemId}/schedule`, receptionistCookie, {
       method: "POST",

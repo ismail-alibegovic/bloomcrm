@@ -8,14 +8,14 @@
 ## 1. Static Analysis & Production Build
 - **TypeScript (`npx tsc --noEmit`):** **PASSED** (0 errors)
 - **ESLint (`npm run lint`):** **PASSED** (0 errors; 2 advisory `@next/next/no-img-element` warnings on private-stream image previews in `src/app/documents/page.tsx` and `src/app/patients/[id]/page.tsx`)
-- **Production Build (`npm run build`):** **PASSED** (`prisma generate && next build`, compiled cleanly in 4.5s, 40/40 routes generated, standalone output ready)
+- **Production Build (`npm run build`):** **PASSED** (`prisma generate && next build`, compiled cleanly in 4.1s, 40/40 routes generated, standalone output ready)
 
 ---
 
 ## 2. Vitest Unit, Integration & Security Suite (`npm test`)
 Executed after final application build against live server + PostgreSQL:
 - **Test Files:** `6 passed (6)`
-- **Total Tests:** `20 passed (20)` (Duration: `2.37s`)
+- **Total Tests:** `20 passed (20)` (Duration: `2.35s`)
 
 ### Unit Tests (`tests/unit/`, 13 tests)
 - `money.test.ts` (5/5): Integer minor-unit line calculations, string-to-minor parsing (`"120.50"`, `"45,25"`), treatment plan totals excluding cancelled/declined items, invoice state transitions (`ISSUED`, `PARTIALLY_PAID`, `PAID`, refunds, `VOID`), `BAM` formatting.
@@ -37,7 +37,7 @@ Executed after final application build against live server + PostgreSQL:
 
 ## 3. Playwright E2E & Visual QA (`npm run test:e2e`)
 - **Test File:** `tests/e2e/dentora.spec.ts`
-- **Result:** **1 passed (1)** (`6.8s`) using Chromium 159 headless
+- **Result:** **1 passed (1)** (`6.0s`) using Chromium 159 headless
 - **Verified End-to-End:**
   - Login quick-fill & auth redirect
   - Dashboard real database KPIs, Financial Snapshot Recharts bars, Today's Schedule
@@ -49,9 +49,11 @@ Executed after final application build against live server + PostgreSQL:
 - **Responsive Visual QA Captures (`docs/qa/screenshots/`):**
   - Inspected at `1440x900`, `1280x800`, `1024x768`, `768x1024`, and `390x844`.
   - Visual bugs found & resolved during QA:
-    1. Fixed `react-advanced-odontogram/dist/style.css` global `.hidden { display: none !important; }` overriding Tailwind responsive `lg:flex`/`md:block`/`sm:inline` in `AppShell.tsx` (replaced with `max-lg:hidden`/`max-md:hidden`/`max-sm:hidden`).
-    2. Disabled Recharts bar entry animation delay (`isAnimationActive={false}`) and spread seeded invoice dates across 6 months so all Financial Snapshot bars render reliably.
-    3. Moved toast position to `bottom-right` so mobile (`390px`) topbar controls remain unobstructed.
+    1. Redesigned the workspace chrome and dashboard to match the Bdentist layout: floating top horizontal pill navigation (`AppShell.tsx`), `#F0F2F5` canvas, `24px` rounded white cards, `#0A66FF` electric cobalt CTAs & spotlight card, `#1E2024` charcoal active pill & date anchor, `#D9F99D` lime metrics, SVG completion gauge, 6-month Recharts Financial Snapshot with floating pill callout, Patients Overview 3-segment bar + 4 avatar strips, Upcoming Appointments horizontal time-ruler swimlane, and Today's Utilization donut rings.
+    2. Fixed `react-advanced-odontogram/dist/style.css` global `.hidden { display: none !important; }` overriding Tailwind responsive `lg:flex`/`md:block`/`sm:inline` in `AppShell.tsx` (replaced with `max-lg:hidden`/`max-md:hidden`/`max-sm:hidden`).
+    3. Disabled Recharts bar entry animation delay (`isAnimationActive={false}`) and spread seeded invoice dates across 6 months so all Financial Snapshot bars render reliably.
+    4. Aligned Patients Overview segment labels (`whitespace-nowrap` / `truncate`) so all three labels remain single-line across desktop breakpoints.
+    5. Moved toast position to `bottom-right` so mobile (`390px`) topbar controls remain unobstructed.
 
 ---
 

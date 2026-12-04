@@ -11,14 +11,10 @@ import {
   Calendar,
   ChevronDown,
   CreditCard,
-  FileText,
   FolderOpen,
-  HelpCircle,
   LayoutDashboard,
   LogOut,
   Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
   Plus,
   Search,
   Settings,
@@ -34,7 +30,6 @@ import { useI18n } from "@/lib/i18n/I18nProvider";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/states";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import type { Permission } from "@/lib/auth/rbac";
 
 interface NavItem {
@@ -42,7 +37,23 @@ interface NavItem {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   permission?: Permission;
-  platformOnly?: boolean;
+}
+
+export function BrandCloverMark({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      className={cn("h-5 w-5 text-ink", className)}
+      aria-hidden="true"
+    >
+      <circle cx="8.2" cy="8.2" r="3.4" fill="currentColor" />
+      <circle cx="15.8" cy="8.2" r="3.4" fill="currentColor" />
+      <circle cx="8.2" cy="15.8" r="3.4" fill="currentColor" />
+      <circle cx="15.8" cy="15.8" r="3.4" fill="currentColor" />
+      <circle cx="12" cy="12" r="2.1" fill="#ffffff" />
+    </svg>
+  );
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -51,11 +62,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
 
-  const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [quickOpen, setQuickOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [clinicMenuOpen, setClinicMenuOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<{
     patients: Array<{ id: string; patientNumber: string; firstName: string; lastName: string; phone: string }>;
@@ -94,33 +104,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       .catch(() => undefined);
   }, [user?.clinicId]);
 
-  const navGroups = useMemo(() => {
-    const workspace: NavItem[] = [
+  const primaryNav = useMemo(() => {
+    const items: NavItem[] = [
       { href: "/", label: t.nav.overview, icon: LayoutDashboard, permission: "dashboard:read" },
-      { href: "/calendar", label: t.nav.calendar, icon: Calendar, permission: "appointments:read" },
       { href: "/patients", label: t.nav.patients, icon: Users, permission: "patients:read" },
+      { href: "/calendar", label: t.nav.calendar, icon: Calendar, permission: "appointments:read" },
       { href: "/treatments", label: t.nav.treatments, icon: Stethoscope, permission: "treatment_plans:read" },
-    ];
-    const practice: NavItem[] = [
       { href: "/billing", label: t.nav.billing, icon: CreditCard, permission: "billing:read" },
-      { href: "/documents", label: t.nav.documents, icon: FolderOpen, permission: "documents:read" },
       { href: "/reports", label: t.nav.reports, icon: BarChart3, permission: "reports:read" },
     ];
-    const admin: NavItem[] = [
+    return items.filter((item) => !item.permission || can(item.permission));
+  }, [t, can]);
+
+  const secondaryLinks = useMemo(() => {
+    const items: NavItem[] = [
+      { href: "/documents", label: t.nav.documents, icon: FolderOpen, permission: "documents:read" },
       { href: "/team", label: t.nav.team, icon: UserPlus, permission: "team:read" },
       { href: "/settings", label: t.nav.settings, icon: Settings, permission: "settings:read" },
     ];
-    return {
-      workspace: workspace.filter((item) => !item.permission || can(item.permission)),
-      practice: practice.filter((item) => !item.permission || can(item.permission)),
-      admin: admin.filter((item) => !item.permission || can(item.permission)),
-    };
+    return items.filter((item) => !item.permission || can(item.permission));
   }, [t, can]);
 
   if (loading || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-canvas">
-        <div className="flex items-center gap-3 rounded-card border border-border bg-surface px-5 py-3 shadow-card">
+        <div className="flex items-center gap-3 rounded-card bg-surface px-5 py-3 shadow-card">
           <Activity className="h-4 w-4 animate-spin text-primary" />
           <span className="text-sm font-medium text-text-secondary">{t.common.loading}</span>
         </div>
@@ -135,355 +143,123 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
-  const renderSidebarLinks = () => (
-    <div className="flex flex-1 flex-col justify-between overflow-y-auto px-3 py-4">
-      <div className="space-y-5">
-        {navGroups.workspace.length > 0 && (
-          <div>
-            {!collapsed && (
-              <p className="mb-2 px-3 text-[11px] font-semibold tracking-wider text-text-muted">
-                {t.nav.workspace}
-              </p>
-            )}
-            <div className="space-y-1">
-              {navGroups.workspace.map((item) => {
-                const Icon = item.icon;
-                const active = isActivePath(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileOpen(false)}
-                    title={collapsed ? item.label : undefined}
-                    className={cn(
-                      "flex items-center gap-3 rounded-full px-3 py-2 text-[13px] font-medium transition-colors",
-                      active
-                        ? "bg-ink text-ink-foreground"
-                        : "text-text-secondary hover:bg-surface-elevated hover:text-text-primary",
-                      collapsed && "justify-center px-2",
-                    )}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    {!collapsed && <span>{item.label}</span>}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {navGroups.practice.length > 0 && (
-          <div>
-            {!collapsed && (
-              <p className="mb-2 px-3 text-[11px] font-semibold tracking-wider text-text-muted">
-                {t.nav.practiceManagement}
-              </p>
-            )}
-            <div className="space-y-1">
-              {navGroups.practice.map((item) => {
-                const Icon = item.icon;
-                const active = isActivePath(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileOpen(false)}
-                    title={collapsed ? item.label : undefined}
-                    className={cn(
-                      "flex items-center gap-3 rounded-full px-3 py-2 text-[13px] font-medium transition-colors",
-                      active
-                        ? "bg-ink text-ink-foreground"
-                        : "text-text-secondary hover:bg-surface-elevated hover:text-text-primary",
-                      collapsed && "justify-center px-2",
-                    )}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    {!collapsed && <span>{item.label}</span>}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {navGroups.admin.length > 0 && (
-          <div>
-            {!collapsed && (
-              <p className="mb-2 px-3 text-[11px] font-semibold tracking-wider text-text-muted">
-                {t.nav.administration}
-              </p>
-            )}
-            <div className="space-y-1">
-              {navGroups.admin.map((item) => {
-                const Icon = item.icon;
-                const active = isActivePath(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileOpen(false)}
-                    title={collapsed ? item.label : undefined}
-                    className={cn(
-                      "flex items-center gap-3 rounded-full px-3 py-2 text-[13px] font-medium transition-colors",
-                      active
-                        ? "bg-ink text-ink-foreground"
-                        : "text-text-secondary hover:bg-surface-elevated hover:text-text-primary",
-                      collapsed && "justify-center px-2",
-                    )}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    {!collapsed && <span>{item.label}</span>}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {user.isPlatformAdmin && (
-          <div>
-            {!collapsed && (
-              <p className="mb-2 px-3 text-[11px] font-semibold tracking-wider text-text-muted">
-                {t.nav.platform}
-              </p>
-            )}
-            <Link
-              href="/admin"
-              onClick={() => setMobileOpen(false)}
-              title={collapsed ? t.nav.admin : undefined}
-              className={cn(
-                "flex items-center gap-3 rounded-full px-3 py-2 text-[13px] font-medium transition-colors",
-                isActivePath("/admin")
-                  ? "bg-ink text-ink-foreground"
-                  : "text-text-secondary hover:bg-surface-elevated hover:text-text-primary",
-                collapsed && "justify-center px-2",
-              )}
-            >
-              <ShieldCheck className="h-4 w-4 shrink-0" />
-              {!collapsed && <span>{t.nav.admin}</span>}
-            </Link>
-          </div>
-        )}
-      </div>
-
-      {/* Bottom section */}
-      <div className="mt-6 space-y-2 border-t border-border pt-4">
-        <div className={cn("flex items-center gap-1 px-2", collapsed ? "flex-col" : "justify-between")}>
-          <button
-            type="button"
-            onClick={() => void setLocale(locale === "bs" ? "en" : "bs")}
-            className="rounded-full border border-border bg-surface-elevated px-2.5 py-1 text-xs font-semibold text-text-primary hover:border-primary/40"
-            title="Switch language (BS / EN)"
-          >
-            {locale.toUpperCase()}
-          </button>
-          {!collapsed && (
-            <Link
-              href="/settings"
-              className="flex items-center gap-1.5 text-xs text-text-muted hover:text-text-primary"
-            >
-              <HelpCircle className="h-3.5 w-3.5" />
-              <span>{t.nav.help}</span>
-            </Link>
-          )}
-        </div>
-
-        <div className={cn("flex items-center gap-2.5 rounded-panel bg-surface-elevated p-2", collapsed && "justify-center")}>
-          <Avatar name={user.fullName} size="sm" />
-          {!collapsed && (
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-text-primary">{user.fullName}</p>
-              <p className="truncate text-[11px] text-text-muted">
-                {user.clinicRole ? t.team.roles[user.clinicRole] : "Platform Admin"}
-              </p>
-            </div>
-          )}
-          {!collapsed && (
-            <button
-              type="button"
-              onClick={() => void logout()}
-              title={t.nav.signOut}
-              aria-label={t.nav.signOut}
-              className="rounded-control p-1.5 text-text-muted hover:bg-surface hover:text-danger"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-
   return (
-    <div className="flex min-h-screen bg-canvas">
-      {/* Desktop Sidebar */}
-      <aside
-        className={cn(
-          "no-print max-lg:hidden lg:flex flex-col border-r border-border bg-surface transition-all duration-150 shrink-0 sticky top-0 h-screen",
-          collapsed ? "w-[74px]" : "w-[244px]",
-        )}
-      >
-        <div className="flex h-16 items-center justify-between border-b border-border px-4">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-white font-display font-bold text-sm">
-              {BRAND_CONFIG.productName.slice(0, 1)}
-            </div>
-            {!collapsed && (
-              <span className="font-display text-lg font-bold tracking-tight text-text-primary">
-                {BRAND_CONFIG.productName}
-              </span>
-            )}
-          </Link>
-          <button
-            type="button"
-            onClick={() => setCollapsed(!collapsed)}
-            title={collapsed ? t.nav.expandSidebar : t.nav.collapseSidebar}
-            className="rounded-control p-1.5 text-text-muted hover:bg-surface-elevated hover:text-text-primary"
-          >
-            {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-          </button>
-        </div>
-        {renderSidebarLinks()}
-      </aside>
-
-      {/* Mobile Drawer Sidebar */}
-      {mobileOpen && (
-        <div className="no-print fixed inset-0 z-50 flex lg:hidden">
-          <div className="w-[260px] bg-surface border-r border-border flex flex-col h-full">
-            <div className="flex h-16 items-center justify-between border-b border-border px-4">
-              <span className="font-display text-lg font-bold text-text-primary">
-                {BRAND_CONFIG.productName}
-              </span>
-              <button type="button" onClick={() => setMobileOpen(false)} className="p-1.5 text-text-muted">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            {renderSidebarLinks()}
-          </div>
-          <div className="flex-1 bg-ink/40" onClick={() => setMobileOpen(false)} />
+    <div className="min-h-screen bg-canvas flex flex-col">
+      {/* Subtle Demo Mode Top Strip */}
+      {BRAND_CONFIG.demoMode && (
+        <div className="no-print flex items-center justify-between bg-primary-subtle/80 border-b border-primary/10 px-4 lg:px-8 py-1 text-[11px] font-medium text-primary">
+          <span>{t.brand.demoBanner}</span>
+          <span className="max-sm:hidden sm:inline text-text-muted">
+            {user.clinicName ? `${user.clinicName} · ` : ""}{user.clinicTimezone} · {user.clinicCurrency}
+          </span>
         </div>
       )}
 
-      {/* Main Column */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {BRAND_CONFIG.demoMode && (
-          <div className="no-print flex items-center justify-between bg-primary-subtle border-b border-primary/15 px-4 py-1.5 text-[11px] font-medium text-primary">
-            <span>{t.brand.demoBanner}</span>
-            <span className="max-sm:hidden sm:inline text-text-muted">
-              {user.clinicTimezone} · {user.clinicCurrency}
-            </span>
-          </div>
-        )}
-
-        {/* Topbar */}
-        <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-surface/95 px-4 lg:px-6 backdrop-blur">
-          <div className="flex items-center gap-3 min-w-0 flex-1">
+      {/* Bdentist Floating Horizontal Pill Header */}
+      <header className="no-print sticky top-0 z-30 bg-canvas/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 pt-4 pb-2 lg:px-7">
+          {/* Left: Clover Brand + Floating Pill Nav */}
+          <div className="flex items-center gap-4 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="rounded-control p-2 text-text-secondary hover:bg-surface-elevated lg:hidden"
               aria-label="Open menu"
+              className="lg:hidden flex h-10 w-10 items-center justify-center rounded-full bg-surface shadow-card text-text-primary"
             >
               <Menu className="h-5 w-5" />
             </button>
 
-            {/* Clinic Selector Pill */}
-            {user.clinicName && (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setClinicMenuOpen(!clinicMenuOpen)}
-                  className="flex items-center gap-2 rounded-full border border-border bg-surface-elevated px-3 py-1.5 text-xs font-medium text-text-primary hover:border-primary/40"
-                >
-                  <Building2 className="h-3.5 w-3.5 text-primary" />
-                  <span className="max-w-[170px] truncate">{user.clinicName}</span>
-                  {user.memberships.length > 1 && <ChevronDown className="h-3 w-3 text-text-muted" />}
-                </button>
-                {clinicMenuOpen && user.memberships.length > 1 && (
-                  <div className="absolute left-0 mt-2 w-64 rounded-panel border border-border bg-surface p-1.5 shadow-dropdown z-40">
-                    <p className="px-2.5 py-1 text-[11px] font-semibold text-text-muted">
-                      {t.topbar.switchClinic}
-                    </p>
-                    {user.memberships.map((m) => (
-                      <button
-                        key={m.clinicId}
-                        type="button"
-                        onClick={() => {
-                          setClinicMenuOpen(false);
-                          void switchClinic(m.clinicId);
-                        }}
-                        className={cn(
-                          "flex w-full items-center justify-between rounded-control px-2.5 py-2 text-left text-xs hover:bg-surface-elevated",
-                          m.clinicId === user.clinicId && "bg-primary-subtle text-primary font-semibold",
-                        )}
-                      >
-                        <span className="truncate">{m.clinicName}</span>
-                        <Badge tone="neutral">{m.role}</Badge>
-                      </button>
-                    ))}
-                  </div>
-                )}
+            <Link href="/" className="flex items-center gap-2.5 shrink-0">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-surface shadow-card">
+                <BrandCloverMark />
               </div>
-            )}
+              <span className="font-display text-[19px] font-semibold tracking-tight text-ink">
+                {BRAND_CONFIG.productName}
+              </span>
+            </Link>
 
-            {/* Global Rounded Search */}
-            {can("patients:read") && (
-              <div className="relative max-md:hidden md:block w-full max-w-md">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={t.topbar.searchPlaceholder}
-                  className="h-9 w-full rounded-full border border-border bg-surface-elevated pl-10 pr-4 text-xs text-text-primary placeholder:text-text-muted focus:border-primary focus:bg-surface focus:outline-none"
-                />
-                {searchResults && (
-                  <div className="absolute left-0 right-0 mt-2 rounded-panel border border-border bg-surface p-2 shadow-dropdown z-50">
-                    {searchResults.patients.length === 0 && searchResults.appointments.length === 0 ? (
-                      <p className="px-3 py-2 text-xs text-text-muted">{t.common.noData}</p>
-                    ) : (
-                      <div className="space-y-2">
-                        {searchResults.patients.map((p) => (
-                          <Link
-                            key={p.id}
-                            href={`/patients/${p.id}`}
-                            onClick={() => {
-                              setSearchQuery("");
-                              setSearchResults(null);
-                            }}
-                            className="flex items-center justify-between rounded-control px-3 py-2 text-xs hover:bg-surface-elevated"
-                          >
-                            <span className="font-medium text-text-primary">
-                              {p.firstName} {p.lastName}
-                            </span>
-                            <span className="text-text-muted tabular-nums">
-                              {p.patientNumber} · {p.phone}
-                            </span>
-                          </Link>
-                        ))}
-                      </div>
+            {/* Floating White Pill Nav (Desktop) */}
+            <nav
+              aria-label="Primary"
+              className="max-lg:hidden lg:flex items-center gap-1 rounded-full bg-surface p-1.5 shadow-card"
+            >
+              {primaryNav.map((item) => {
+                const active = isActivePath(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={cn(
+                      "rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap",
+                      active
+                        ? "bg-ink text-ink-foreground"
+                        : "text-text-secondary hover:bg-surface-elevated hover:text-text-primary",
                     )}
-                  </div>
-                )}
-              </div>
-            )}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
           </div>
 
-          {/* Right Actions */}
-          <div className="flex items-center gap-2">
-            {/* Quick Create Menu */}
+          {/* Center-Right: Wide Floating Search Bar */}
+          {can("patients:read") && (
+            <div className="relative max-md:hidden md:block flex-1 max-w-md">
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t.topbar.searchPlaceholder}
+                className="h-11 w-full rounded-full bg-surface pl-11 pr-4 text-[13px] text-text-primary shadow-card placeholder:text-text-muted border border-black/[0.03] focus:outline-none focus:ring-2 focus:ring-primary/25"
+              />
+              {searchResults && (
+                <div className="absolute left-0 right-0 mt-2 rounded-panel border border-border bg-surface p-2 shadow-dropdown z-50">
+                  {searchResults.patients.length === 0 && searchResults.appointments.length === 0 ? (
+                    <p className="px-3 py-2 text-xs text-text-muted">{t.common.noData}</p>
+                  ) : (
+                    <div className="space-y-1">
+                      {searchResults.patients.map((p) => (
+                        <Link
+                          key={p.id}
+                          href={`/patients/${p.id}`}
+                          onClick={() => {
+                            setSearchQuery("");
+                            setSearchResults(null);
+                          }}
+                          className="flex items-center justify-between rounded-control px-3 py-2 text-xs hover:bg-surface-elevated"
+                        >
+                          <span className="font-medium text-text-primary">
+                            {p.firstName} {p.lastName}
+                          </span>
+                          <span className="text-text-muted tabular-nums">
+                            {p.patientNumber} · {p.phone}
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Right: Circular Utility Buttons (matching Bdentist) */}
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Quick Create '+' circular icon */}
             <div className="relative">
-              <Button
-                size="pill"
-                variant="primary"
+              <button
+                type="button"
                 onClick={() => setQuickOpen(!quickOpen)}
-                className="gap-1.5"
+                title={t.topbar.quickCreate}
+                aria-label={t.topbar.quickCreate}
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white shadow-card hover:bg-primary-hover transition-colors"
               >
                 <Plus className="h-4 w-4" />
-                <span className="max-sm:hidden sm:inline">{t.topbar.quickCreate}</span>
-              </Button>
+              </button>
               {quickOpen && (
-                <div className="absolute right-0 mt-2 w-56 rounded-panel border border-border bg-surface p-1.5 shadow-dropdown z-40">
+                <div className="absolute right-0 mt-2 w-56 rounded-panel border border-border bg-surface p-1.5 shadow-dropdown z-50">
                   {can("patients:write") && (
                     <Link
                       href="/patients?new=1"
@@ -514,37 +290,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       {t.topbar.newTreatmentPlan}
                     </Link>
                   )}
-                  {can("clinical_notes:write") && (
-                    <Link
-                      href="/patients"
-                      onClick={() => setQuickOpen(false)}
-                      className="flex items-center gap-2.5 rounded-control px-3 py-2 text-xs font-medium text-text-primary hover:bg-surface-elevated"
-                    >
-                      <FileText className="h-4 w-4 text-primary" />
-                      {t.topbar.newClinicalEntry}
-                    </Link>
-                  )}
                 </div>
               )}
             </div>
 
+            {/* BS / EN Switcher */}
+            <button
+              type="button"
+              onClick={() => void setLocale(locale === "bs" ? "en" : "bs")}
+              title="Switch language (BS / EN)"
+              className="flex h-10 items-center justify-center rounded-full bg-surface px-3.5 text-xs font-semibold text-text-primary shadow-card hover:bg-surface-elevated"
+            >
+              {locale.toUpperCase()}
+            </button>
+
             {/* Notifications */}
-            <div className="relative">
+            <div className="relative max-sm:hidden sm:block">
               <button
                 type="button"
                 onClick={() => setNotifOpen(!notifOpen)}
                 aria-label={t.topbar.notifications}
-                className="relative flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface text-text-secondary hover:bg-surface-elevated"
+                className="relative flex h-10 w-10 items-center justify-center rounded-full bg-surface text-text-secondary shadow-card hover:bg-surface-elevated"
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white">
-                    {unreadCount}
-                  </span>
+                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary" />
                 )}
               </button>
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-72 rounded-panel border border-border bg-surface p-3 shadow-dropdown z-40">
+                <div className="absolute right-0 mt-2 w-72 rounded-panel border border-border bg-surface p-3 shadow-dropdown z-50">
                   <div className="flex items-center justify-between pb-2 border-b border-border">
                     <span className="text-xs font-semibold text-text-primary">
                       {t.topbar.notifications}
@@ -577,12 +351,175 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
               )}
             </div>
-          </div>
-        </header>
 
-        {/* Page Content */}
-        <main className="flex-1 p-4 lg:p-6">{children}</main>
-      </div>
+            {/* Settings Gear Button (exact Bdentist circular right gear) */}
+            {can("settings:read") && (
+              <Link
+                href="/settings"
+                title={t.nav.settings}
+                aria-label={t.nav.settings}
+                className={cn(
+                  "max-sm:hidden sm:flex h-10 w-10 items-center justify-center rounded-full bg-surface text-text-secondary shadow-card hover:bg-surface-elevated",
+                  isActivePath("/settings") && "bg-ink text-white hover:bg-ink",
+                )}
+              >
+                <Settings className="h-4 w-4" />
+              </Link>
+            )}
+
+            {/* User & Clinic Menu */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setUserMenuOpen(!userMenuOpen)}
+                className="flex items-center gap-2 rounded-full bg-surface p-1 pr-2.5 shadow-card hover:bg-surface-elevated"
+              >
+                <Avatar name={user.fullName} size="sm" />
+                <ChevronDown className="h-3.5 w-3.5 text-text-muted max-sm:hidden sm:inline" />
+              </button>
+
+              {userMenuOpen && (
+                <div className="absolute right-0 mt-2 w-64 rounded-panel border border-border bg-surface p-2 shadow-dropdown z-50 space-y-1">
+                  <div className="px-2.5 py-2 border-b border-border">
+                    <p className="text-xs font-semibold text-text-primary truncate">{user.fullName}</p>
+                    <p className="text-[11px] text-text-muted truncate">
+                      {user.clinicRole ? t.team.roles[user.clinicRole] : "Platform Admin"}
+                    </p>
+                  </div>
+
+                  {secondaryLinks.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setUserMenuOpen(false)}
+                        className="flex items-center gap-2.5 rounded-control px-2.5 py-2 text-xs text-text-primary hover:bg-surface-elevated"
+                      >
+                        <Icon className="h-4 w-4 text-text-muted" />
+                        <span>{item.label}</span>
+                      </Link>
+                    );
+                  })}
+
+                  {user.isPlatformAdmin && (
+                    <Link
+                      href="/admin"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-control px-2.5 py-2 text-xs text-primary font-medium hover:bg-primary-subtle"
+                    >
+                      <ShieldCheck className="h-4 w-4" />
+                      <span>{t.nav.admin}</span>
+                    </Link>
+                  )}
+
+                  {user.memberships.length > 1 && (
+                    <div className="border-t border-border pt-1 mt-1">
+                      <p className="px-2.5 py-1 text-[10px] font-semibold uppercase text-text-muted">
+                        {t.topbar.switchClinic}
+                      </p>
+                      {user.memberships.map((m) => (
+                        <button
+                          key={m.clinicId}
+                          type="button"
+                          onClick={() => {
+                            setUserMenuOpen(false);
+                            void switchClinic(m.clinicId);
+                          }}
+                          className={cn(
+                            "flex w-full items-center justify-between rounded-control px-2.5 py-1.5 text-left text-xs hover:bg-surface-elevated",
+                            m.clinicId === user.clinicId && "bg-primary-subtle text-primary font-semibold",
+                          )}
+                        >
+                          <span className="truncate flex items-center gap-1.5">
+                            <Building2 className="h-3.5 w-3.5 shrink-0" />
+                            {m.clinicName}
+                          </span>
+                          <Badge tone="neutral">{m.role}</Badge>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="border-t border-border pt-1 mt-1">
+                    <button
+                      type="button"
+                      onClick={() => void logout()}
+                      className="flex w-full items-center gap-2.5 rounded-control px-2.5 py-2 text-xs font-medium text-danger hover:bg-danger-subtle"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      <span>{t.nav.signOut}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Slide-Over Menu */}
+      {mobileOpen && (
+        <div className="no-print fixed inset-0 z-50 flex lg:hidden">
+          <div className="w-[270px] bg-surface border-r border-border flex flex-col h-full p-4 justify-between">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-border">
+                <div className="flex items-center gap-2">
+                  <BrandCloverMark />
+                  <span className="font-display text-lg font-bold text-ink">
+                    {BRAND_CONFIG.productName}
+                  </span>
+                </div>
+                <button type="button" onClick={() => setMobileOpen(false)} className="p-1.5 text-text-muted">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="space-y-1">
+                {[...primaryNav, ...secondaryLinks].map((item) => {
+                  const Icon = item.icon;
+                  const active = isActivePath(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      className={cn(
+                        "flex items-center gap-3 rounded-full px-3.5 py-2 text-xs font-medium",
+                        active ? "bg-ink text-white" : "text-text-secondary hover:bg-surface-elevated",
+                      )}
+                    >
+                      <Icon className="h-4 w-4" />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+                {user.isPlatformAdmin && (
+                  <Link
+                    href="/admin"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center gap-3 rounded-full px-3.5 py-2 text-xs font-medium text-primary"
+                  >
+                    <ShieldCheck className="h-4 w-4" />
+                    <span>{t.nav.admin}</span>
+                  </Link>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void logout()}
+              className="flex items-center gap-2 rounded-full bg-danger-subtle px-4 py-2 text-xs font-semibold text-danger"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>{t.nav.signOut}</span>
+            </button>
+          </div>
+          <div className="flex-1 bg-ink/40" onClick={() => setMobileOpen(false)} />
+        </div>
+      )}
+
+      {/* Main Content */}
+      <main className="flex-1 px-4 py-4 lg:px-7 lg:py-5">{children}</main>
     </div>
   );
 }

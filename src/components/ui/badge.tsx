@@ -1,13 +1,14 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-type BadgeTone = "neutral" | "primary" | "success" | "lime" | "warning" | "danger" | "ink";
+type BadgeTone = "neutral" | "primary" | "success" | "lime" | "coral" | "warning" | "danger" | "ink";
 
 const TONE_MAP: Record<BadgeTone, string> = {
   neutral: "bg-surface-elevated text-text-secondary border-border",
   primary: "bg-primary-subtle text-primary border-primary/20",
   success: "bg-success-subtle text-success border-success/20",
-  lime: "bg-success-lime text-success-lime-text border-success-lime-text/15",
+  lime: "bg-success-lime text-success-lime-text border-transparent",
+  coral: "bg-[#EF5350] text-white border-transparent",
   warning: "bg-warning-subtle text-warning border-warning/20",
   danger: "bg-danger-subtle text-danger border-danger/20",
   ink: "bg-ink text-ink-foreground border-ink",

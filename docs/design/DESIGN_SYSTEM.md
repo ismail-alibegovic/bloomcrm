@@ -9,14 +9,14 @@ Dentora derives its visual language from the **Bdentist** clinical dashboard ref
 
 | Token | Hex | Role |
 |---|---|---|
-| `--color-canvas` | `#F4F6F9` | Global workspace background |
-| `--color-surface` | `#FFFFFF` | Cards, tables, calendar panels, drawers |
-| `--color-surface-elevated` | `#F9FAFB` | Table headers, secondary containers |
-| `--color-border` | `#E6EAF0` | Primary hairline borders and dividers |
-| `--color-primary` | `#1570EF` | Primary cobalt CTA buttons, chart focal bar, active highlights |
-| `--color-primary-hover` | `#125FD1` | Primary hover state |
-| `--color-primary-subtle` | `#EEF5FF` | Subtle cobalt surface tint & badges |
-| `--color-ink` | `#181A20` | Active navigation pill & date badge anchor |
+| `--color-canvas` | `#F0F2F5` | Global workspace background |
+| `--color-surface` | `#FFFFFF` | Cards, tables, calendar panels, floating pill nav, drawers |
+| `--color-surface-elevated` | `#F5F7FA` | Table headers, secondary containers |
+| `--color-border` | `#E5E8EF` | Primary hairline borders and dividers |
+| `--color-primary` | `#0A66FF` | Primary electric cobalt CTA buttons, chart focal bar, active highlights |
+| `--color-primary-hover` | `#0052D9` | Primary hover state |
+| `--color-primary-subtle` | `#EAF2FF` | Subtle cobalt surface tint & badges |
+| `--color-ink` | `#1E2024` | Active navigation pill & date badge anchor |
 | `--color-text-primary` | `#111827` | Headings, patient names, KPI numbers |
 | `--color-text-secondary` | `#4B5563` | Supporting labels & descriptions |
 | `--color-text-muted` | `#6B7280` | Metadata & timestamps |
@@ -30,8 +30,8 @@ Dentora derives its visual language from the **Bdentist** clinical dashboard ref
 ## 3. Typography, Spacing & Geometry
 - **Display & Headings:** `Plus Jakarta Sans` (`font-display`)
 - **Body & Controls:** `Inter` (`font-sans`) with `tabular-nums` on all prices, appointment times, patient numbers, and KPIs
-- **Corner Radii:** Cards `16px` (`--radius-card`), Panels `14px`, Inputs/Buttons `10px`, Primary Pills/Nav items `9999px`
-- **Elevation:** Flat `1px` borders + subtle `0 1px 2px rgba(16, 24, 40, 0.04)` card shadow; overlays use clean backdrop drawers/modals.
+- **Corner Radii:** Cards `24px` (`--radius-card`), Panels `18px`, Inputs/Buttons `12px`, Primary Pills/Nav items `9999px`
+- **Elevation:** Soft `0 1px 3px rgba(15, 23, 42, 0.03), 0 4px 16px rgba(15, 23, 42, 0.02)` card shadow with subtle `black/[0.04]` framing; overlays use clean backdrop drawers/modals.
 
 ---
 
