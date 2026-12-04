@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+dist/
+.env
+.env.local
+.env.*.local
+storage/
+.pgdata/
+playwright-report/
+test-results/
+docs/qa/screenshots/
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store

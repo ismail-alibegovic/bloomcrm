@@ -1,0 +1,41 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: dentora-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: dentora
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dentora_change_me}
+      POSTGRES_DB: dentora
+    volumes:
+      - dentora_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dentora -d dentora"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dentora-web
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://dentora:${POSTGRES_PASSWORD:-dentora_change_me}@db:5432/dentora
+      AUTH_SECRET: ${AUTH_SECRET:-replace-with-32-char-random-secret-before-use}
+      NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-Dentora}
+      APP_NAME: ${APP_NAME:-Dentora}
+      STORAGE_ROOT: /app/storage
+      NEXT_PUBLIC_DEMO_MODE: ${NEXT_PUBLIC_DEMO_MODE:-false}
+    volumes:
+      - dentora_storage:/app/storage
+
+volumes:
+  dentora_pgdata:
+  dentora_storage:

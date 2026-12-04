@@ -1,0 +1,106 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-inter: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-jakarta: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Bdentist-derived semantic tokens */
+  --color-canvas: #f4f6f9;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #f9fafb;
+  --color-border: #e6eaf0;
+  --color-border-subtle: #eff2f6;
+
+  --color-primary: #1570ef;
+  --color-primary-hover: #125fd1;
+  --color-primary-subtle: #eef5ff;
+  --color-primary-foreground: #ffffff;
+
+  --color-ink: #181a20;
+  --color-ink-foreground: #ffffff;
+
+  --color-text-primary: #111827;
+  --color-text-secondary: #4b5563;
+  --color-text-muted: #6b7280;
+
+  --color-success: #15803d;
+  --color-success-subtle: #dcfce7;
+  --color-success-lime: #ecfccb;
+  --color-success-lime-text: #3f6212;
+
+  --color-warning: #b45309;
+  --color-warning-subtle: #fef3c7;
+
+  --color-danger: #b91c1c;
+  --color-danger-subtle: #fee2e2;
+
+  --color-info: #1570ef;
+  --color-info-subtle: #eef5ff;
+
+  --radius-card: 16px;
+  --radius-panel: 14px;
+  --radius-control: 10px;
+
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-dropdown: 0 10px 24px -6px rgba(16, 24, 40, 0.12);
+  --shadow-drawer: -8px 0 32px rgba(16, 24, 40, 0.12);
+}
+
+html,
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-text-primary);
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* FullCalendar Bdentist surface styling */
+.dentora-fc .fc {
+  font-family: var(--font-inter), system-ui, sans-serif;
+  --fc-border-color: #e6eaf0;
+  --fc-today-bg-color: #eef5ff;
+  --fc-page-bg-color: #ffffff;
+  --fc-event-border-color: transparent;
+}
+
+.dentora-fc .fc-col-header-cell-cushion {
+  font-size: 12px;
+  font-weight: 600;
+  color: #4b5563;
+  padding: 8px 4px;
+}
+
+.dentora-fc .fc-timegrid-slot-label-cushion {
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.dentora-fc .fc-event {
+  border-radius: 8px;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Odontogram shell harmonization */
+.dentora-odontogram-host .odontogram-root {
+  border-radius: 14px;
+  border: 1px solid #e6eaf0;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}

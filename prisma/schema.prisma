@@ -1,0 +1,829 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── Enums ──────────────────────────────────────────────────────────────
+
+enum ClinicStatus {
+  ACTIVE
+  TRIAL
+  SUSPENDED
+  ARCHIVED
+}
+
+enum SubscriptionPlan {
+  STARTER
+  PROFESSIONAL
+  ENTERPRISE
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+}
+
+enum ClinicRole {
+  OWNER
+  ADMIN
+  DENTIST
+  ASSISTANT
+  RECEPTIONIST
+  ACCOUNTANT
+}
+
+enum PatientStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum AssessmentStatus {
+  NOT_ASSESSED
+  NONE_REPORTED
+  KNOWN
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  ARRIVED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum EncounterStatus {
+  OPEN
+  COMPLETED
+  CANCELLED
+}
+
+enum ClinicalNoteStatus {
+  DRAFT
+  FINALIZED
+}
+
+enum TreatmentPlanStatus {
+  PROPOSED
+  ACCEPTED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  DECLINED
+}
+
+enum TreatmentItemStatus {
+  PROPOSED
+  ACCEPTED
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  DECLINED
+}
+
+enum DocumentCategory {
+  XRAY
+  CLINICAL_PHOTO
+  CONSENT_FORM
+  REFERRAL
+  TREATMENT_PLAN
+  EXTERNAL_MEDICAL
+  OTHER
+}
+
+enum ScanStatus {
+  CLEAN
+  PENDING
+  QUARANTINED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  VOID
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  BANK_TRANSFER
+  INSURANCE
+  OTHER
+}
+
+enum AdjustmentType {
+  DISCOUNT
+  REFUND
+  VOID_CORRECTION
+}
+
+// ── Multi-Tenant Platform & Auth ───────────────────────────────────────
+
+model Clinic {
+  id              String       @id @default(cuid())
+  name            String
+  slug            String       @unique
+  logoUrl         String?
+  address         String?
+  city            String?
+  phone           String?
+  email           String?
+  timezone        String       @default("Europe/Sarajevo")
+  currency        String       @default("BAM")
+  defaultLocale   String       @default("bs")
+  workingHours    Json         @default("{\"mon\":{\"start\":\"08:00\",\"end\":\"18:00\"},\"tue\":{\"start\":\"08:00\",\"end\":\"18:00\"},\"wed\":{\"start\":\"08:00\",\"end\":\"18:00\"},\"thu\":{\"start\":\"08:00\",\"end\":\"18:00\"},\"fri\":{\"start\":\"08:00\",\"end\":\"18:00\"},\"sat\":{\"start\":\"09:00\",\"end\":\"14:00\"},\"sun\":null}")
+  holidays        Json         @default("[]")
+  documentHeader  String?
+  documentFooter  String?
+  status          ClinicStatus @default(ACTIVE)
+  createdAt       DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @db.Timestamptz(3)
+
+  locations               ClinicLocation[]
+  memberships             ClinicMembership[]
+  staffProfiles           StaffProfile[]
+  subscription            Subscription?
+  chairs                  DentalChair[]
+  blockedTimes            BlockedTime[]
+  services                Service[]
+  patients                Patient[]
+  medicalHistories        PatientMedicalHistory[]
+  appointments            Appointment[]
+  appointmentHistories    AppointmentStatusHistory[]
+  encounters              ClinicalEncounter[]
+  clinicalNotes           ClinicalNote[]
+  clinicalNoteAmendments  ClinicalNoteAmendment[]
+  odontograms             Odontogram[]
+  odontogramRevisions     OdontogramRevision[]
+  treatmentPlans          TreatmentPlan[]
+  treatmentItems          TreatmentItem[]
+  documents               PatientDocument[]
+  invoices                Invoice[]
+  invoiceItems            InvoiceItem[]
+  payments                Payment[]
+  paymentAdjustments      PaymentAdjustment[]
+  notifications           Notification[]
+  auditLogs               AuditLog[]
+  activeSessions          Session[]
+
+  @@index([status])
+}
+
+model ClinicLocation {
+  id        String   @id @default(cuid())
+  clinicId  String
+  clinic    Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  name      String
+  address   String?
+  phone     String?
+  isPrimary Boolean  @default(false)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  chairs       DentalChair[]
+  appointments Appointment[]
+
+  @@index([clinicId, isActive])
+}
+
+model User {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  passwordHash    String
+  fullName        String
+  phone           String?
+  preferredLocale String    @default("bs")
+  isPlatformAdmin Boolean   @default(false)
+  isActive        Boolean   @default(true)
+  mfaEnabled      Boolean   @default(false)
+  lastLoginAt     DateTime? @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+
+  sessions               Session[]
+  memberships            ClinicMembership[]
+  staffProfiles          StaffProfile[]
+  assignedPatients       Patient[]                  @relation("AssignedDentistPatients")
+  dentistAppointments    Appointment[]              @relation("AppointmentDentist")
+  assistantAppointments  Appointment[]              @relation("AppointmentAssistant")
+  createdAppointments    Appointment[]              @relation("AppointmentCreatedBy")
+  updatedAppointments    Appointment[]              @relation("AppointmentUpdatedBy")
+  appointmentChanges     AppointmentStatusHistory[]
+  blockedTimes           BlockedTime[]
+  encounters             ClinicalEncounter[]
+  clinicalNotes          ClinicalNote[]             @relation("NoteAuthor")
+  finalizedNotes         ClinicalNote[]             @relation("NoteFinalizedBy")
+  noteAmendments         ClinicalNoteAmendment[]
+  odontogramRevisions    OdontogramRevision[]
+  treatmentPlans         TreatmentPlan[]
+  treatmentItems         TreatmentItem[]
+  uploadedDocuments      PatientDocument[]
+  medicalHistoryUpdates  PatientMedicalHistory[]
+  recordedPayments       Payment[]
+  recordedAdjustments    PaymentAdjustment[]
+  notifications          Notification[]
+  auditLogs              AuditLog[]
+}
+
+model Session {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeClinicId String?
+  activeClinic   Clinic?   @relation(fields: [activeClinicId], references: [id], onDelete: SetNull)
+  tokenHash      String    @unique
+  ipAddress      String?
+  userAgent      String?
+  expiresAt      DateTime  @db.Timestamptz(3)
+  revokedAt      DateTime? @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model ClinicMembership {
+  id                String     @id @default(cuid())
+  clinicId          String
+  clinic            Clinic     @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  userId            String
+  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role              ClinicRole
+  customPermissions String[]   @default([])
+  isActive          Boolean    @default(true)
+  invitedById       String?
+  createdAt         DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime   @updatedAt @db.Timestamptz(3)
+
+  @@unique([clinicId, userId])
+  @@index([clinicId, role, isActive])
+  @@index([userId])
+}
+
+model StaffProfile {
+  id           String   @id @default(cuid())
+  clinicId     String
+  clinic       Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title        String?
+  specialty    String?
+  licenseCode  String?
+  color        String   @default("#1570EF")
+  workingHours Json?
+  isBookable   Boolean  @default(true)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([clinicId, userId])
+  @@index([clinicId, isBookable])
+}
+
+model Subscription {
+  id           String             @id @default(cuid())
+  clinicId     String             @unique
+  clinic       Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  plan         SubscriptionPlan   @default(PROFESSIONAL)
+  status       SubscriptionStatus @default(ACTIVE)
+  maxSeats     Int                @default(15)
+  maxChairs    Int                @default(10)
+  entitlements Json               @default("{\"odontogram\":true,\"billing\":true,\"documents\":true,\"reports\":true}")
+  renewsAt     DateTime?          @db.Timestamptz(3)
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime           @updatedAt @db.Timestamptz(3)
+}
+
+// ── Practice Setup ─────────────────────────────────────────────────────
+
+model DentalChair {
+  id         String          @id @default(cuid())
+  clinicId   String
+  clinic     Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  locationId String?
+  location   ClinicLocation? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  name       String
+  color      String          @default("#1570EF")
+  sortOrder  Int             @default(0)
+  isActive   Boolean         @default(true)
+  createdAt  DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime        @updatedAt @db.Timestamptz(3)
+
+  appointments Appointment[]
+  blockedTimes BlockedTime[]
+
+  @@index([clinicId, isActive, sortOrder])
+}
+
+model BlockedTime {
+  id          String       @id @default(cuid())
+  clinicId    String
+  clinic      Clinic       @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  dentistId   String?
+  dentist     User?        @relation(fields: [dentistId], references: [id], onDelete: Cascade)
+  chairId     String?
+  chair       DentalChair? @relation(fields: [chairId], references: [id], onDelete: Cascade)
+  title       String
+  reason      String?
+  startTime   DateTime     @db.Timestamptz(3)
+  endTime     DateTime     @db.Timestamptz(3)
+  createdById String?
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@index([clinicId, startTime, endTime])
+  @@index([clinicId, dentistId, startTime])
+  @@index([clinicId, chairId, startTime])
+}
+
+model Service {
+  id                     String   @id @default(cuid())
+  clinicId               String
+  clinic                 Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  code                   String
+  nameBs                 String
+  nameEn                 String
+  category               String
+  defaultDurationMinutes Int      @default(30)
+  defaultPriceMinor      Int      @default(0)
+  color                  String   @default("#1570EF")
+  internalDescription    String?
+  isActive               Boolean  @default(true)
+  sortOrder              Int      @default(0)
+  createdAt              DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime @updatedAt @db.Timestamptz(3)
+
+  appointments   Appointment[]
+  treatmentItems TreatmentItem[]
+  invoiceItems   InvoiceItem[]
+
+  @@unique([clinicId, code])
+  @@index([clinicId, isActive, category])
+}
+
+// ── Patients & Medical History ─────────────────────────────────────────
+
+model Patient {
+  id                     String        @id @default(cuid())
+  clinicId               String
+  clinic                 Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientNumber          String
+  firstName              String
+  lastName               String
+  dateOfBirth            DateTime?     @db.Date
+  phone                  String
+  email                  String?
+  address                String?
+  city                   String?
+  preferredLanguage      String        @default("bs")
+  emergencyContactName   String?
+  emergencyContactPhone  String?
+  assignedDentistId      String?
+  assignedDentist        User?         @relation("AssignedDentistPatients", fields: [assignedDentistId], references: [id], onDelete: SetNull)
+  communicationPrefs     Json          @default("{\"sms\":true,\"email\":true,\"whatsapp\":false}")
+  administrativeNotes    String?
+  status                 PatientStatus @default(ACTIVE)
+  archivedAt             DateTime?     @db.Timestamptz(3)
+  createdAt              DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime      @updatedAt @db.Timestamptz(3)
+
+  medicalHistory      PatientMedicalHistory?
+  appointments        Appointment[]
+  encounters          ClinicalEncounter[]
+  clinicalNotes       ClinicalNote[]
+  odontogram          Odontogram?
+  odontogramRevisions OdontogramRevision[]
+  treatmentPlans      TreatmentPlan[]
+  treatmentItems      TreatmentItem[]
+  documents           PatientDocument[]
+  invoices            Invoice[]
+
+  @@unique([clinicId, patientNumber])
+  @@index([clinicId, status, lastName, firstName])
+  @@index([clinicId, assignedDentistId])
+  @@index([clinicId, phone])
+}
+
+model PatientMedicalHistory {
+  id                      String           @id @default(cuid())
+  clinicId                String
+  clinic                  Clinic           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId               String           @unique
+  patient                 Patient          @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  allergiesStatus         AssessmentStatus @default(NOT_ASSESSED)
+  allergies               Json             @default("[]")
+  medicationsStatus       AssessmentStatus @default(NOT_ASSESSED)
+  medications             Json             @default("[]")
+  chronicConditionsStatus AssessmentStatus @default(NOT_ASSESSED)
+  chronicConditions       Json             @default("[]")
+  previousMedicalHistory  String?
+  previousDentalHistory   String?
+  surgicalHistoryStatus   AssessmentStatus @default(NOT_ASSESSED)
+  surgicalHistory         String?
+  smokingStatus           String           @default("not_assessed")
+  pregnancyStatus         String           @default("not_assessed")
+  bleedingDisorder        AssessmentStatus @default(NOT_ASSESSED)
+  otherClinicalNotes      String?
+  clinicalAlertBanner     String?
+  updatedById             String?
+  updatedBy               User?            @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  updatedAt               DateTime         @updatedAt @db.Timestamptz(3)
+  createdAt               DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@index([clinicId, patientId])
+}
+
+// ── Appointments & Clinical Encounters ─────────────────────────────────
+
+model Appointment {
+  id                 String            @id @default(cuid())
+  clinicId           String
+  clinic             Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId          String
+  patient            Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  dentistId          String
+  dentist            User              @relation("AppointmentDentist", fields: [dentistId], references: [id], onDelete: Restrict)
+  assistantId        String?
+  assistant          User?             @relation("AppointmentAssistant", fields: [assistantId], references: [id], onDelete: SetNull)
+  locationId         String?
+  location           ClinicLocation?   @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  chairId            String
+  chair              DentalChair       @relation(fields: [chairId], references: [id], onDelete: Restrict)
+  serviceId          String?
+  service            Service?          @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  startTime          DateTime          @db.Timestamptz(3)
+  endTime            DateTime          @db.Timestamptz(3)
+  durationMinutes    Int
+  status             AppointmentStatus @default(SCHEDULED)
+  internalNote       String?
+  cancellationReason String?
+  reminderPreference String            @default("sms")
+  overrideReason     String?
+  createdById        String?
+  createdBy          User?             @relation("AppointmentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedById        String?
+  updatedBy          User?             @relation("AppointmentUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt          DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime          @updatedAt @db.Timestamptz(3)
+
+  statusHistory      AppointmentStatusHistory[]
+  encounter          ClinicalEncounter?
+  linkedTreatmentItems TreatmentItem[]
+
+  @@index([clinicId, startTime, endTime])
+  @@index([clinicId, dentistId, startTime])
+  @@index([clinicId, chairId, startTime])
+  @@index([clinicId, patientId, startTime])
+  @@index([clinicId, status, startTime])
+}
+
+model AppointmentStatusHistory {
+  id            String            @id @default(cuid())
+  clinicId      String
+  clinic        Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  appointmentId String
+  appointment   Appointment       @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  fromStatus    AppointmentStatus?
+  toStatus      AppointmentStatus
+  reason        String?
+  changedById   String?
+  changedBy     User?             @relation(fields: [changedById], references: [id], onDelete: SetNull)
+  changedAt     DateTime          @default(now()) @db.Timestamptz(3)
+
+  @@index([clinicId, appointmentId, changedAt])
+}
+
+model ClinicalEncounter {
+  id            String          @id @default(cuid())
+  clinicId      String
+  clinic        Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId     String
+  patient       Patient         @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointmentId String?         @unique
+  appointment   Appointment?    @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  dentistId     String
+  dentist       User            @relation(fields: [dentistId], references: [id], onDelete: Restrict)
+  status        EncounterStatus @default(OPEN)
+  startedAt     DateTime        @default(now()) @db.Timestamptz(3)
+  completedAt   DateTime?       @db.Timestamptz(3)
+  createdAt     DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime        @updatedAt @db.Timestamptz(3)
+
+  clinicalNotes       ClinicalNote[]
+  odontogramRevisions OdontogramRevision[]
+  treatmentPlans      TreatmentPlan[]
+  documents           PatientDocument[]
+
+  @@index([clinicId, patientId, startedAt])
+}
+
+model ClinicalNote {
+  id                      String             @id @default(cuid())
+  clinicId                String
+  clinic                  Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId               String
+  patient                 Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  encounterId             String?
+  encounter               ClinicalEncounter? @relation(fields: [encounterId], references: [id], onDelete: SetNull)
+  authorId                String
+  author                  User               @relation("NoteAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  visitDate               DateTime           @default(now()) @db.Timestamptz(3)
+  status                  ClinicalNoteStatus @default(DRAFT)
+  chiefComplaint          String?
+  clinicalFindings        String?
+  assessment              String?
+  proceduresPerformed     String?
+  treatmentPlanSummary    String?
+  followUpRecommendation  String?
+  additionalNotes         String?
+  finalizedAt             DateTime?          @db.Timestamptz(3)
+  finalizedById           String?
+  finalizedBy             User?              @relation("NoteFinalizedBy", fields: [finalizedById], references: [id], onDelete: SetNull)
+  createdAt               DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime           @updatedAt @db.Timestamptz(3)
+
+  amendments ClinicalNoteAmendment[]
+
+  @@index([clinicId, patientId, visitDate])
+  @@index([clinicId, status])
+}
+
+model ClinicalNoteAmendment {
+  id             String       @id @default(cuid())
+  clinicId       String
+  clinic         Clinic       @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  clinicalNoteId String
+  clinicalNote   ClinicalNote @relation(fields: [clinicalNoteId], references: [id], onDelete: Cascade)
+  authorId       String
+  author         User         @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  reason         String
+  amendmentText  String
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@index([clinicId, clinicalNoteId, createdAt])
+}
+
+// ── Versioned Odontogram ───────────────────────────────────────────────
+
+model Odontogram {
+  id                String   @id @default(cuid())
+  clinicId          String
+  clinic            Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId         String   @unique
+  patient           Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  numberingSystem   String   @default("FDI")
+  currentRevisionId String?
+  updatedAt         DateTime @updatedAt @db.Timestamptz(3)
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+
+  revisions OdontogramRevision[]
+
+  @@index([clinicId, patientId])
+}
+
+model OdontogramRevision {
+  id              String             @id @default(cuid())
+  clinicId        String
+  clinic          Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId       String
+  patient         Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  odontogramId    String
+  odontogram      Odontogram         @relation(fields: [odontogramId], references: [id], onDelete: Cascade)
+  encounterId     String?
+  encounter       ClinicalEncounter? @relation(fields: [encounterId], references: [id], onDelete: SetNull)
+  revisionNumber  Int
+  numberingSystem String             @default("FDI")
+  snapshot        Json
+  summary         Json?
+  clinicalContext String?
+  authorId        String
+  author          User               @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  createdAt       DateTime           @default(now()) @db.Timestamptz(3)
+
+  @@unique([odontogramId, revisionNumber])
+  @@index([clinicId, patientId, createdAt])
+}
+
+// ── Treatment Planning ─────────────────────────────────────────────────
+
+model TreatmentPlan {
+  id                  String              @id @default(cuid())
+  clinicId            String
+  clinic              Clinic              @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId           String
+  patient             Patient             @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  encounterId         String?
+  encounter           ClinicalEncounter?  @relation(fields: [encounterId], references: [id], onDelete: SetNull)
+  responsibleDentistId String
+  responsibleDentist  User                @relation(fields: [responsibleDentistId], references: [id], onDelete: Restrict)
+  name                String
+  status              TreatmentPlanStatus @default(PROPOSED)
+  notes               String?
+  estimatedTotalMinor Int                 @default(0)
+  completedValueMinor Int                 @default(0)
+  remainingValueMinor Int                 @default(0)
+  createdAt           DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime            @updatedAt @db.Timestamptz(3)
+
+  items TreatmentItem[]
+
+  @@index([clinicId, patientId, createdAt])
+  @@index([clinicId, status])
+}
+
+model TreatmentItem {
+  id                       String              @id @default(cuid())
+  clinicId                 String
+  clinic                   Clinic              @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  treatmentPlanId          String
+  treatmentPlan            TreatmentPlan       @relation(fields: [treatmentPlanId], references: [id], onDelete: Cascade)
+  patientId                String
+  patient                  Patient             @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  serviceId                String?
+  service                  Service?            @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  procedureName            String
+  toothFdi                 String?
+  surfaces                 String[]            @default([])
+  quantity                 Int                 @default(1)
+  unitPriceMinor           Int                 @default(0)
+  discountMinor            Int                 @default(0)
+  totalMinor               Int                 @default(0)
+  estimatedDurationMinutes Int                 @default(30)
+  priority                 Int                 @default(1)
+  stage                    Int                 @default(1)
+  status                   TreatmentItemStatus @default(PROPOSED)
+  assignedDentistId        String?
+  assignedDentist          User?               @relation(fields: [assignedDentistId], references: [id], onDelete: SetNull)
+  linkedAppointmentId      String?
+  linkedAppointment        Appointment?        @relation(fields: [linkedAppointmentId], references: [id], onDelete: SetNull)
+  completedAt              DateTime?           @db.Timestamptz(3)
+  notes                    String?
+  sortOrder                Int                 @default(0)
+  createdAt                DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime            @updatedAt @db.Timestamptz(3)
+
+  invoiceItems InvoiceItem[]
+
+  @@index([clinicId, treatmentPlanId, sortOrder])
+  @@index([clinicId, patientId, status])
+}
+
+// ── Private Patient Documents ──────────────────────────────────────────
+
+model PatientDocument {
+  id           String             @id @default(cuid())
+  clinicId     String
+  clinic       Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId    String
+  patient      Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  encounterId  String?
+  encounter    ClinicalEncounter? @relation(fields: [encounterId], references: [id], onDelete: SetNull)
+  category     DocumentCategory
+  title        String
+  notes        String?
+  fileName     String
+  mimeType     String
+  fileSize     Int
+  storageKey   String             @unique
+  scanStatus   ScanStatus         @default(CLEAN)
+  uploadedById String
+  uploadedBy   User               @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  archivedAt   DateTime?          @db.Timestamptz(3)
+
+  @@index([clinicId, patientId, category])
+  @@index([clinicId, createdAt])
+}
+
+// ── Billing & Payments (Integer Minor Units) ───────────────────────────
+
+model Invoice {
+  id              String        @id @default(cuid())
+  clinicId        String
+  clinic          Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patientId       String
+  patient         Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  invoiceNumber   String
+  status          InvoiceStatus @default(ISSUED)
+  currency        String        @default("BAM")
+  subtotalMinor   Int           @default(0)
+  discountMinor   Int           @default(0)
+  totalMinor      Int           @default(0)
+  paidMinor       Int           @default(0)
+  balanceMinor    Int           @default(0)
+  issuedAt        DateTime      @default(now()) @db.Timestamptz(3)
+  dueAt           DateTime?     @db.Timestamptz(3)
+  notes           String?
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @db.Timestamptz(3)
+
+  items       InvoiceItem[]
+  payments    Payment[]
+  adjustments PaymentAdjustment[]
+
+  @@unique([clinicId, invoiceNumber])
+  @@index([clinicId, patientId, issuedAt])
+  @@index([clinicId, status])
+}
+
+model InvoiceItem {
+  id              String         @id @default(cuid())
+  clinicId        String
+  clinic          Clinic         @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  invoiceId       String
+  invoice         Invoice        @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  treatmentItemId String?
+  treatmentItem   TreatmentItem? @relation(fields: [treatmentItemId], references: [id], onDelete: SetNull)
+  serviceId       String?
+  service         Service?       @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  description     String
+  toothFdi        String?
+  quantity        Int            @default(1)
+  unitPriceMinor  Int            @default(0)
+  discountMinor   Int            @default(0)
+  totalMinor      Int            @default(0)
+  sortOrder       Int            @default(0)
+
+  @@index([clinicId, invoiceId])
+}
+
+model Payment {
+  id           String        @id @default(cuid())
+  clinicId     String
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  invoiceId    String
+  invoice      Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amountMinor  Int
+  method       PaymentMethod @default(CASH)
+  reference    String?
+  notes        String?
+  paidAt       DateTime      @default(now()) @db.Timestamptz(3)
+  recordedById String?
+  recordedBy   User?         @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@index([clinicId, invoiceId, paidAt])
+  @@index([clinicId, paidAt])
+}
+
+model PaymentAdjustment {
+  id           String         @id @default(cuid())
+  clinicId     String
+  clinic       Clinic         @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  invoiceId    String
+  invoice      Invoice        @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  type         AdjustmentType
+  amountMinor  Int
+  reason       String
+  recordedById String?
+  recordedBy   User?          @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@index([clinicId, invoiceId, createdAt])
+}
+
+// ── Notifications & Immutable Audit Logs ───────────────────────────────
+
+model Notification {
+  id        String    @id @default(cuid())
+  clinicId  String
+  clinic    Clinic    @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([clinicId, userId, readAt, createdAt])
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  clinicId     String?
+  clinic       Clinic?  @relation(fields: [clinicId], references: [id], onDelete: SetNull)
+  actorId      String?
+  actor        User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action       String
+  resourceType String
+  resourceId   String
+  metadata     Json?
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([clinicId, createdAt])
+  @@index([actorId, createdAt])
+  @@index([resourceType, resourceId])
+}
