@@ -27,6 +27,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { formatMoneyMinor, parseMajorToMinor } from "@/lib/money";
+import { formatClinicDate, formatClinicDateTime } from "@/lib/i18n/format";
 import { calculateAge, cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -722,7 +723,13 @@ export default function PatientProfilePage() {
                         {patient.firstName} {patient.lastName}
                       </h1>
                       <Badge tone="neutral">{patient.patientNumber}</Badge>
-                      <StatusBadge status={patient.status} />
+                      <StatusBadge
+                        status={patient.status}
+                        label={
+                          t.statusLabels[patient.status as keyof typeof t.statusLabels] ||
+                          patient.status
+                        }
+                      />
                       {age !== null && (
                         <span className="text-xs text-text-muted">
                           {age} {t.patients.ageYears}
@@ -787,10 +794,10 @@ export default function PatientProfilePage() {
                       type="button"
                       onClick={() => setActiveTab(tb.id)}
                       className={cn(
-                        "rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors",
+                        "rounded-control px-3.5 py-1.5 text-xs whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
                         activeTab === tb.id
-                          ? "bg-ink text-ink-foreground"
-                          : "text-text-secondary hover:bg-surface-elevated hover:text-text-primary",
+                          ? "bg-olive-soft font-semibold text-text-primary"
+                          : "font-medium text-text-secondary hover:bg-surface-elevated hover:text-text-primary",
                       )}
                     >
                       {tb.label}
@@ -810,9 +817,7 @@ export default function PatientProfilePage() {
                     <div className="flex justify-between">
                       <span className="text-text-muted">{t.patients.dob}</span>
                       <span className="font-medium tabular-nums">
-                        {patient.dateOfBirth
-                          ? format(new Date(patient.dateOfBirth), "dd.MM.yyyy")
-                          : "—"}
+                        {formatClinicDate(patient.dateOfBirth, locale)}
                       </span>
                     </div>
                     <div className="flex justify-between">
@@ -1184,8 +1189,8 @@ export default function PatientProfilePage() {
                                   : t.clinicalNotes.draftBadge
                               }
                             />
-                            <span className="text-xs font-semibold text-text-primary">
-                              {format(new Date(note.visitDate), "dd.MM.yyyy HH:mm")}
+                            <span className="text-xs font-semibold tabular-nums text-text-primary">
+                              {formatClinicDateTime(note.visitDate, locale)}
                             </span>
                             <span className="text-xs text-text-muted">· {note.author.fullName}</span>
                           </div>
@@ -1447,8 +1452,8 @@ export default function PatientProfilePage() {
                     {patient.appointments.map((a) => (
                       <div key={a.id} className="flex items-center justify-between py-3 text-xs">
                         <div>
-                          <p className="font-semibold">
-                            {format(new Date(a.startTime), "dd.MM.yyyy HH:mm")} ({a.durationMinutes} min)
+                          <p className="font-semibold tabular-nums">
+                            {formatClinicDateTime(a.startTime, locale)} ({a.durationMinutes} min)
                           </p>
                           <p className="text-text-muted">
                             {locale === "bs" ? a.service?.nameBs : a.service?.nameEn} ·{" "}
@@ -1505,8 +1510,8 @@ export default function PatientProfilePage() {
                           </span>
                         </div>
                         <p className="font-semibold text-sm text-text-primary">{doc.title}</p>
-                        <p className="text-[11px] text-text-muted">
-                          {format(new Date(doc.createdAt), "dd.MM.yyyy")} · {doc.uploadedBy.fullName}
+                        <p className="text-[11px] tabular-nums text-text-muted">
+                          {formatClinicDate(doc.createdAt, locale)} · {doc.uploadedBy.fullName}
                         </p>
                         <div className="flex items-center gap-2 pt-1">
                           <Button
@@ -1580,8 +1585,8 @@ export default function PatientProfilePage() {
                                 ] || inv.status
                               }
                             />
-                            <span className="text-xs text-text-muted">
-                              {format(new Date(inv.issuedAt), "dd.MM.yyyy")}
+                            <span className="text-xs tabular-nums text-text-muted">
+                              {formatClinicDate(inv.issuedAt, locale)}
                             </span>
                           </div>
                           <div className="flex items-center gap-2">

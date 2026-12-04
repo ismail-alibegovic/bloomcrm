@@ -1,7 +1,16 @@
 import { NextResponse } from "next/server";
+import { toZonedTime } from "date-fns-tz";
 import { prisma } from "@/lib/db/prisma";
 import { requireTenantPermission, authErrorResponse } from "@/lib/tenant/context";
 import { hasPermission } from "@/lib/auth/rbac";
+import {
+  computeClinicDateWindows,
+  computeDailyShiftMinutes,
+  computeRevenueComparison,
+  computeUtilizationMetrics,
+  getMetricDeltaTone,
+  selectNextRelevantAppointment,
+} from "@/lib/analytics/dashboard-metrics";
 
 export async function GET() {
   try {
@@ -11,15 +20,14 @@ export async function GET() {
     const canSeeBilling = hasPermission(ctx.clinicRole, "billing:read", ctx.permissions);
     const canSeeClinicalNotes = hasPermission(ctx.clinicRole, "clinical_notes:read", ctx.permissions);
 
+    const clinicRecord = await prisma.clinic.findUnique({
+      where: { id: clinicId },
+      select: { timezone: true, workingHours: true },
+    });
+    const clinicTimezone = clinicRecord?.timezone || "Europe/Sarajevo";
+
     const now = new Date();
-    const startOfToday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0));
-    const endOfToday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 23, 59, 59, 999));
-    const startOfWeek = new Date(startOfToday.getTime() - ((now.getUTCDay() + 6) % 7) * 86400_000);
-    const endOfWeek = new Date(startOfWeek.getTime() + 7 * 86400_000);
-    const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0));
-    const startOfPrevMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1, 0, 0, 0));
-    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-    const sixMonthsAgo = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1, 0, 0, 0));
+    const windows = computeClinicDateWindows(now, clinicTimezone);
 
     const [
       todayAppointments,
@@ -29,22 +37,24 @@ export async function GET() {
       totalPatients,
       activePatients,
       newPatientsThisMonth,
-      treatedPatientGroups,
+      newPatients30d,
+      completedPatientCounts,
       chairsCount,
       dentistsCount,
-      monthInvoices,
-      prevMonthInvoices,
+      currentMonthMtdInvoices,
+      prevMonthSamePointInvoices,
       unpaidInvoices,
       draftNotesCount,
       pendingPlansCount,
       recentAppts,
+      prev30dCanceledCount,
       recentInvoicesForMonths,
       treatmentDist,
     ] = await Promise.all([
       prisma.appointment.findMany({
         where: {
           clinicId,
-          startTime: { gte: startOfToday, lte: endOfToday },
+          startTime: { gte: windows.startOfToday, lte: windows.endOfToday },
         },
         include: {
           patient: {
@@ -68,24 +78,28 @@ export async function GET() {
       prisma.appointment.count({
         where: {
           clinicId,
-          startTime: { gte: startOfWeek, lt: endOfWeek },
+          startTime: { gte: windows.startOfWeek, lt: windows.endOfWeek },
           status: { not: "CANCELLED" },
         },
       }),
       prisma.appointment.count({
-        where: { clinicId, status: "COMPLETED", startTime: { gte: thirtyDaysAgo } },
+        where: { clinicId, status: "COMPLETED", startTime: { gte: windows.thirtyDaysAgo } },
       }),
       prisma.treatmentItem.count({
-        where: { clinicId, status: "COMPLETED" },
+        where: { clinicId, status: "COMPLETED", updatedAt: { gte: windows.thirtyDaysAgo } },
       }),
       prisma.patient.count({ where: { clinicId, status: { not: "ARCHIVED" } } }),
       prisma.patient.count({ where: { clinicId, status: "ACTIVE" } }),
       prisma.patient.count({
-        where: { clinicId, createdAt: { gte: startOfMonth }, status: { not: "ARCHIVED" } },
+        where: { clinicId, createdAt: { gte: windows.startOfMonth }, status: { not: "ARCHIVED" } },
+      }),
+      prisma.patient.count({
+        where: { clinicId, createdAt: { gte: windows.thirtyDaysAgo }, status: { not: "ARCHIVED" } },
       }),
       prisma.appointment.groupBy({
         by: ["patientId"],
         where: { clinicId, status: "COMPLETED" },
+        _count: { _all: true },
       }),
       prisma.dentalChair.count({ where: { clinicId, isActive: true } }),
       prisma.clinicMembership.count({
@@ -93,7 +107,7 @@ export async function GET() {
       }),
       canSeeBilling
         ? prisma.invoice.aggregate({
-            where: { clinicId, issuedAt: { gte: startOfMonth }, status: { not: "VOID" } },
+            where: { clinicId, issuedAt: { gte: windows.startOfMonth, lte: now }, status: { not: "VOID" } },
             _sum: { totalMinor: true, paidMinor: true, balanceMinor: true },
           })
         : Promise.resolve({ _sum: { totalMinor: 0, paidMinor: 0, balanceMinor: 0 } }),
@@ -101,7 +115,7 @@ export async function GET() {
         ? prisma.invoice.aggregate({
             where: {
               clinicId,
-              issuedAt: { gte: startOfPrevMonth, lt: startOfMonth },
+              issuedAt: { gte: windows.startOfPrevMonth, lte: windows.prevMonthSamePoint },
               status: { not: "VOID" },
             },
             _sum: { totalMinor: true },
@@ -122,18 +136,25 @@ export async function GET() {
         where: { clinicId, status: { in: ["PROPOSED", "ACCEPTED"] } },
       }),
       prisma.appointment.findMany({
-        where: { clinicId, startTime: { gte: thirtyDaysAgo } },
+        where: { clinicId, startTime: { gte: windows.thirtyDaysAgo, lte: now } },
         select: { status: true, startTime: true, durationMinutes: true },
+      }),
+      prisma.appointment.count({
+        where: {
+          clinicId,
+          startTime: { gte: windows.sixtyDaysAgo, lt: windows.thirtyDaysAgo },
+          status: { in: ["CANCELLED", "NO_SHOW"] },
+        },
       }),
       canSeeBilling
         ? prisma.invoice.findMany({
-            where: { clinicId, issuedAt: { gte: sixMonthsAgo }, status: { not: "VOID" } },
+            where: { clinicId, issuedAt: { gte: windows.sixMonthsAgo }, status: { not: "VOID" } },
             select: { issuedAt: true, totalMinor: true, paidMinor: true },
           })
         : Promise.resolve([]),
       prisma.appointment.groupBy({
         by: ["serviceId"],
-        where: { clinicId, startTime: { gte: thirtyDaysAgo }, serviceId: { not: null } },
+        where: { clinicId, startTime: { gte: windows.thirtyDaysAgo, lte: now }, serviceId: { not: null } },
         _count: { _all: true },
       }),
     ]);
@@ -143,41 +164,46 @@ export async function GET() {
     const canceledAppointments = recentAppts.filter(
       (a) => a.status === "CANCELLED" || a.status === "NO_SHOW",
     ).length;
+    const canceledDeltaPct =
+      prev30dCanceledCount > 0
+        ? Math.round(((canceledAppointments - prev30dCanceledCount) / prev30dCanceledCount) * 1000) / 10
+        : null;
+    const canceledTone = getMetricDeltaTone(canceledDeltaPct, false);
+
     const proceduresCompleted = completedProceduresAppts + completedTreatmentItems;
 
     const bookedMinutesToday = todayAppointments
       .filter((a) => a.status !== "CANCELLED" && a.status !== "NO_SHOW")
       .reduce((sum, a) => sum + a.durationMinutes, 0);
-    const totalChairCapacityMinutes = Math.max(1, chairsCount) * 8 * 60;
-    const chairUtilizationPct = Math.min(
-      100,
-      Math.round((bookedMinutesToday / totalChairCapacityMinutes) * 100),
-    );
     const activeDentistsToday = new Set(
       todayAppointments
-        .filter((a) => a.status !== "CANCELLED")
+        .filter((a) => a.status !== "CANCELLED" && a.status !== "NO_SHOW")
         .map((a) => a.dentistId),
     ).size;
-    const dentistUtilizationPct = Math.min(
-      100,
-      Math.round((activeDentistsToday / Math.max(1, dentistsCount)) * 100),
-    );
 
-    const nextPatientAppt =
-      todayAppointments.find((a) =>
-        ["IN_PROGRESS", "ARRIVED", "CONFIRMED", "SCHEDULED"].includes(a.status),
-      ) ?? null;
+    const dailyShiftMinutes = computeDailyShiftMinutes(clinicRecord?.workingHours, windows.weekdayKey);
+    const utilization = computeUtilizationMetrics({
+      bookedMinutesToday,
+      activeChairsCount: chairsCount,
+      activeDentistsCount: dentistsCount,
+      scheduledDentistsToday: activeDentistsToday,
+      dailyShiftMinutes,
+    });
 
-    // Monthly revenue trend (6 months)
+    const nextSelection = selectNextRelevantAppointment(todayAppointments, now);
+    const nextPatientAppt = nextSelection?.appointment ?? null;
+
+    // Monthly revenue trend (6 months anchored in clinic TZ)
+    const zNow = toZonedTime(now, clinicTimezone);
     const monthBuckets = new Map<string, { revenueMinor: number; paidMinor: number }>();
     for (let i = 5; i >= 0; i--) {
-      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
-      const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+      const d = new Date(zNow.getFullYear(), zNow.getMonth() - i, 1);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
       monthBuckets.set(key, { revenueMinor: 0, paidMinor: 0 });
     }
     for (const inv of recentInvoicesForMonths) {
-      const d = inv.issuedAt;
-      const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+      const d = toZonedTime(inv.issuedAt, clinicTimezone);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
       const b = monthBuckets.get(key);
       if (b) {
         b.revenueMinor += inv.totalMinor;
@@ -192,20 +218,20 @@ export async function GET() {
 
     const totalSixMonthRevenueMinor = revenueTrend.reduce((s, r) => s + r.revenueMinor, 0);
     const totalSixMonthPaidMinor = revenueTrend.reduce((s, r) => s + r.paidMinor, 0);
-    const currRev = monthInvoices._sum.totalMinor ?? 0;
-    const prevRev = prevMonthInvoices._sum.totalMinor ?? 0;
-    const monthGrowthPct =
-      prevRev > 0 ? Math.round(((currRev - prevRev) / prevRev) * 1000) / 10 : 0;
+    const financialComparison = computeRevenueComparison(
+      currentMonthMtdInvoices._sum.totalMinor ?? 0,
+      prevMonthSamePointInvoices._sum.totalMinor ?? 0,
+    );
 
-    // Appointment completion & trend last 7 days
     const apptDayMap = new Map<string, { scheduled: number; completed: number; cancelled: number }>();
     for (let i = 6; i >= 0; i--) {
-      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
-      const key = d.toISOString().slice(0, 10);
+      const d = new Date(zNow.getFullYear(), zNow.getMonth(), zNow.getDate() - i);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       apptDayMap.set(key, { scheduled: 0, completed: 0, cancelled: 0 });
     }
     for (const a of recentAppts) {
-      const key = a.startTime.toISOString().slice(0, 10);
+      const zd = toZonedTime(a.startTime, clinicTimezone);
+      const key = `${zd.getFullYear()}-${String(zd.getMonth() + 1).padStart(2, "0")}-${String(zd.getDate()).padStart(2, "0")}`;
       const b = apptDayMap.get(key);
       if (b) {
         b.scheduled += 1;
@@ -231,7 +257,7 @@ export async function GET() {
           serviceId: t.serviceId,
           nameBs: svc?.nameBs ?? "Ostalo",
           nameEn: svc?.nameEn ?? "Other",
-          color: svc?.color ?? "#0A66FF",
+          color: svc?.color ?? "#65744D",
           count: t._count._all,
         };
       })
@@ -249,32 +275,56 @@ export async function GET() {
         ? Math.round((totalCompleted30d / totalNonCancelled30d) * 100)
         : 0;
 
-    const treatedPatientsCount = treatedPatientGroups.length;
-    const returningPatientsCount = Math.max(0, activePatients - treatedPatientsCount - newPatientsThisMonth);
+    // Mutually exclusive patient breakdown summing cleanly to totalPatients
+    let returningPatientsCount = 0;
+    let singleVisitPatientsCount = 0;
+    for (const g of completedPatientCounts) {
+      if (g._count._all >= 2) {
+        returningPatientsCount += 1;
+      } else if (g._count._all === 1) {
+        singleVisitPatientsCount += 1;
+      }
+    }
+    const noCompletedVisitPatientsCount = Math.max(
+      0,
+      totalPatients - returningPatientsCount - singleVisitPatientsCount,
+    );
 
     return NextResponse.json({
+      clinicTimezone,
       kpis: {
         todayAppointments: todayTotal,
         appointmentsThisWeek,
         canceledAppointments,
+        canceledDeltaPct,
+        canceledTone,
         proceduresCompleted,
         completedToday: todayCompleted,
         totalVisits30d: recentAppts.length,
+        totalCompleted30d,
+        totalNonCancelled30d,
         newPatientsThisMonth,
+        newPatients30d,
         totalPatients,
         activePatients,
-        treatedPatients: treatedPatientsCount,
-        returningPatients: returningPatientsCount > 0 ? returningPatientsCount : Math.max(0, totalPatients - treatedPatientsCount),
-        chairUtilizationPct,
-        dentistUtilizationPct,
+        treatedPatients: returningPatientsCount + singleVisitPatientsCount,
+        returningPatients: returningPatientsCount,
+        singleVisitPatients: singleVisitPatientsCount,
+        noCompletedVisitPatients: noCompletedVisitPatientsCount,
+        chairUtilizationPct: utilization.chair.pct,
+        dentistUtilizationPct: utilization.dentist.pct,
         completionRatePct,
-        monthGrowthPct,
+        monthGrowthPct: financialComparison.pct ?? 0,
         monthRevenueMinor: canSeeBilling ? totalSixMonthRevenueMinor : null,
         monthPaidMinor: canSeeBilling ? totalSixMonthPaidMinor : null,
         outstandingMinor: canSeeBilling
           ? Math.max(0, totalSixMonthRevenueMinor - totalSixMonthPaidMinor)
           : null,
       },
+      utilization,
+      financialComparison: canSeeBilling
+        ? financialComparison
+        : { currentMtdMinor: 0, prevMtdMinor: 0, pct: null, tone: "neutral", hasBaseline: false },
       todaySchedule: todayAppointments.map((a) => ({
         id: a.id,
         startTime: a.startTime,
@@ -289,20 +339,23 @@ export async function GET() {
         chairColor: a.chair.color,
         serviceNameBs: a.service?.nameBs ?? "Termin",
         serviceNameEn: a.service?.nameEn ?? "Appointment",
-        serviceColor: a.service?.color ?? "#0A66FF",
+        serviceColor: a.service?.color ?? "#65744D",
       })),
-      nextPatient: nextPatientAppt
+      nextPatient: nextPatientAppt && nextSelection
         ? {
             appointmentId: nextPatientAppt.id,
+            relation: nextSelection.relation,
             patientId: nextPatientAppt.patient.id,
             patientName: `${nextPatientAppt.patient.firstName} ${nextPatientAppt.patient.lastName}`,
             patientNumber: nextPatientAppt.patient.patientNumber,
             startTime: nextPatientAppt.startTime,
+            endTime: nextPatientAppt.endTime,
             status: nextPatientAppt.status,
             serviceNameBs: nextPatientAppt.service?.nameBs ?? "Pregled",
             serviceNameEn: nextPatientAppt.service?.nameEn ?? "Visit",
             dentistName: nextPatientAppt.dentist.fullName,
             chairName: nextPatientAppt.chair.name,
+            chairColor: nextPatientAppt.chair.color,
             clinicalAlertBanner: canSeeMedicalAlerts
               ? (nextPatientAppt.patient.medicalHistory as { clinicalAlertBanner?: string | null } | null)
                   ?.clinicalAlertBanner ?? null

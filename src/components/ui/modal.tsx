@@ -3,6 +3,24 @@
 import * as React from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/I18nProvider";
+
+function useDialogFocus(open: boolean, dialogRef: React.RefObject<HTMLElement | null>, onClose: () => void) {
+  React.useEffect(() => {
+    if (!open) return;
+    const prevActive = document.activeElement as HTMLElement | null;
+    dialogRef.current?.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      prevActive?.focus?.();
+    };
+  }, [open, dialogRef, onClose]);
+}
 
 export function Modal({
   open,
@@ -19,24 +37,26 @@ export function Modal({
   children: React.ReactNode;
   maxWidthClass?: string;
 }) {
-  React.useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  const { t } = useI18n();
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  useDialogFocus(open, dialogRef, onClose);
 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-[1px]">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
+        tabIndex={-1}
         className={cn(
-          "w-full rounded-card border border-border bg-surface shadow-dropdown max-h-[90vh] flex flex-col",
+          "w-full rounded-card border border-border bg-surface shadow-dropdown max-h-[90vh] flex flex-col focus:outline-none",
           maxWidthClass,
         )}
       >
@@ -50,8 +70,8 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
-            className="rounded-control p-1 text-text-muted hover:bg-surface-elevated hover:text-text-primary"
+            aria-label={t.common.close}
+            className="rounded-control p-1 text-text-muted hover:bg-surface-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             <X className="h-4 w-4" />
           </button>
@@ -77,25 +97,22 @@ export function Drawer({
   children: React.ReactNode;
   widthClass?: string;
 }) {
-  React.useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  const { t } = useI18n();
+  const drawerRef = React.useRef<HTMLElement>(null);
+  useDialogFocus(open, drawerRef, onClose);
 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-ink/35 backdrop-blur-[1px]">
+    <div className="fixed inset-0 z-50 flex justify-end bg-ink/30">
       <div className="flex-1" onClick={onClose} />
       <aside
+        ref={drawerRef}
         role="dialog"
         aria-modal="true"
+        tabIndex={-1}
         className={cn(
-          "flex h-full w-full flex-col border-l border-border bg-surface shadow-drawer",
+          "flex h-full w-full flex-col border-l border-border bg-surface shadow-drawer focus:outline-none",
           widthClass,
         )}
       >
@@ -107,8 +124,8 @@ export function Drawer({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
-            className="rounded-control p-1.5 text-text-muted hover:bg-surface-elevated hover:text-text-primary"
+            aria-label={t.common.close}
+            className="rounded-control p-1.5 text-text-muted hover:bg-surface-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             <X className="h-4 w-4" />
           </button>

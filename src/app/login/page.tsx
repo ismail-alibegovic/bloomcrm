@@ -66,11 +66,11 @@ export default function LoginPage() {
     <div className="min-h-screen bg-canvas flex flex-col justify-between p-4 sm:p-8">
       <div className="mx-auto flex w-full max-w-5xl items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-surface shadow-card">
+          <div className="flex h-10 w-10 items-center justify-center rounded-control border border-primary/20 bg-olive-soft shadow-card">
             <BrandCloverMark />
           </div>
           <div>
-            <span className="font-display text-xl font-semibold tracking-tight text-ink">
+            <span className="font-display text-lg font-semibold tracking-tight text-text-primary">
               {BRAND_CONFIG.productName}
             </span>
             <p className="text-[11px] text-text-muted">{t.brand.tagline}</p>
@@ -79,18 +79,18 @@ export default function LoginPage() {
         <button
           type="button"
           onClick={() => void setLocale(locale === "bs" ? "en" : "bs")}
-          className="rounded-full bg-surface px-4 py-1.5 text-xs font-semibold text-text-primary shadow-card hover:bg-surface-elevated"
+          className="rounded-control border border-border bg-surface px-3.5 py-1.5 text-xs font-semibold text-text-primary shadow-card hover:bg-surface-elevated"
         >
           {locale === "bs" ? "BS / EN" : "EN / BS"}
         </button>
       </div>
 
       <div className="mx-auto my-8 grid w-full max-w-5xl gap-6 lg:grid-cols-12 items-stretch">
-        <div className="lg:col-span-7 rounded-card bg-surface border border-black/[0.04] p-7 sm:p-9 shadow-card flex flex-col justify-center">
-          <Badge tone="primary" className="w-fit mb-3">
-            {BRAND_CONFIG.productName} Clinical SaaS
+        <div className="lg:col-span-7 rounded-card bg-surface border border-border p-7 sm:p-9 shadow-card flex flex-col justify-center">
+          <Badge tone="olive" className="w-fit mb-3">
+            {BRAND_CONFIG.productName} · {t.auth.clinicalPlatformBadge}
           </Badge>
-          <h1 className="font-display text-3xl font-normal tracking-tight text-text-primary">
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-text-primary">
             {t.auth.title}
           </h1>
           <p className="mt-1.5 text-sm text-text-muted">{t.auth.subtitle}</p>
@@ -108,7 +108,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="emina.hadzic@osmijeh.demo"
-                  className="pl-10 h-11 rounded-full"
+                  className="pl-10 h-10"
                 />
               </div>
             </div>
@@ -125,7 +125,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="pl-10 h-11 rounded-full"
+                  className="pl-10 h-10"
                 />
               </div>
             </div>
@@ -136,14 +136,14 @@ export default function LoginPage() {
               </div>
             )}
 
-            <Button type="submit" disabled={submitting} size="lg" className="w-full h-11 rounded-full">
+            <Button type="submit" disabled={submitting} size="lg" className="w-full h-10">
               {submitting ? t.auth.signingIn : t.auth.signIn}
             </Button>
           </form>
         </div>
 
         {BRAND_CONFIG.demoMode && (
-          <div className="lg:col-span-5 rounded-card bg-surface border border-black/[0.04] p-7 shadow-card flex flex-col justify-between">
+          <div className="lg:col-span-5 rounded-card bg-surface border border-border p-7 shadow-card flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-2 text-primary">
                 <Sparkles className="h-4 w-4" />
@@ -160,19 +160,19 @@ export default function LoginPage() {
                       setEmail(acc.email);
                       setPassword("DentoraDemo2026!");
                     }}
-                    className="flex w-full items-center justify-between rounded-full border border-border bg-surface-elevated px-4 py-2 text-left text-xs transition-colors hover:border-primary/40 hover:bg-primary-subtle/50"
+                    className="flex w-full items-center justify-between rounded-control border border-border bg-surface-elevated/70 px-3.5 py-2 text-left text-xs transition-colors hover:border-primary/40 hover:bg-olive-soft/60"
                   >
                     <span className="font-medium text-text-primary truncate pr-2">{acc.label}</span>
-                    <span className="text-[11px] text-primary font-semibold shrink-0">Fill</span>
+                    <span className="text-[11px] text-primary font-semibold shrink-0">{t.auth.fillAction}</span>
                   </button>
                 ))}
               </div>
             </div>
 
-            <div className="mt-4 flex items-start gap-2 rounded-control border border-warning/25 bg-warning-subtle px-3 py-2.5 text-[11px] text-warning">
-              <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
+            <div className="mt-4 flex items-start gap-2 rounded-control border border-oak/35 bg-oak-subtle px-3 py-2.5 text-[11px] text-text-primary">
+              <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5 text-oak" />
               <span>
-                Demo password: <strong>DentoraDemo2026!</strong>. {t.brand.demoBanner}.
+                {t.auth.demoPasswordLabel}: <strong>DentoraDemo2026!</strong>. {t.brand.demoBanner}.
               </span>
             </div>
           </div>

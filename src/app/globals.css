@@ -6,46 +6,51 @@
   --font-inter: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-jakarta: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
-  /* Exact Bdentist luminous visual tokens */
-  --color-canvas: #f0f2f5;
-  --color-surface: #ffffff;
-  --color-surface-elevated: #f5f7fa;
-  --color-border: #e5e8ef;
-  --color-border-subtle: #eff2f6;
+  /* Warm Olive, Neutral & Natural Oak Dental Design System */
+  --color-canvas: #F5F4EF;
+  --color-surface: #FFFFFF;
+  --color-surface-elevated: #ECEEE5;
+  --color-olive-soft: #DCE3CD;
 
-  --color-primary: #0a66ff;
-  --color-primary-hover: #0052d9;
-  --color-primary-subtle: #eaf2ff;
-  --color-primary-foreground: #ffffff;
+  --color-primary: #65744D;
+  --color-primary-hover: #53613E;
+  --color-primary-subtle: #DCE3CD;
+  --color-primary-foreground: #FFFFFF;
 
-  --color-ink: #1e2024;
-  --color-ink-foreground: #ffffff;
+  --color-oak: #B99870;
+  --color-oak-subtle: #EFE5D8;
 
-  --color-text-primary: #111827;
-  --color-text-secondary: #4b5563;
-  --color-text-muted: #6b7280;
+  --color-ink: #252A22;
+  --color-ink-foreground: #FFFFFF;
 
-  --color-success: #15803d;
-  --color-success-subtle: #dcfce7;
-  --color-success-lime: #d9f99d;
-  --color-success-lime-text: #3f6212;
+  --color-text-primary: #252A22;
+  --color-text-secondary: #484F43;
+  --color-text-muted: #697064;
 
-  --color-warning: #b45309;
-  --color-warning-subtle: #fef3c7;
+  --color-border: #DFE3D8;
+  --color-border-subtle: #EAECE4;
 
-  --color-danger: #dc2626;
-  --color-danger-subtle: #fee2e2;
+  --color-success: #3E6B48;
+  --color-success-subtle: #E4EFE6;
+  --color-success-lime: #DCE3CD;
+  --color-success-lime-text: #252A22;
 
-  --color-info: #0a66ff;
-  --color-info-subtle: #eaf2ff;
+  --color-warning: #9A5B13;
+  --color-warning-subtle: #FBF0DF;
 
-  --radius-card: 24px;
-  --radius-panel: 18px;
-  --radius-control: 12px;
+  --color-danger: #B43838;
+  --color-danger-subtle: #FCEAEA;
 
-  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.03), 0 4px 16px rgba(15, 23, 42, 0.02);
-  --shadow-dropdown: 0 14px 32px -6px rgba(15, 23, 42, 0.12);
-  --shadow-drawer: -8px 0 32px rgba(15, 23, 42, 0.12);
+  --color-info: #3B6680;
+  --color-info-subtle: #E6F0F5;
+
+  --radius-card: 18px;
+  --radius-panel: 14px;
+  --radius-control: 10px;
+
+  --shadow-card: 0 1px 2px rgba(37, 42, 34, 0.04);
+  --shadow-dropdown: 0 8px 24px -4px rgba(37, 42, 34, 0.10);
+  --shadow-drawer: -6px 0 24px rgba(37, 42, 34, 0.10);
 }
 
 html,
@@ -60,30 +65,40 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* FullCalendar Bdentist surface styling */
+/* FullCalendar warm neutral & olive styling */
 .dentora-fc .fc {
   font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
-  --fc-border-color: #e5e8ef;
-  --fc-today-bg-color: #eaf2ff;
-  --fc-page-bg-color: #ffffff;
+  --fc-border-color: #DFE3D8;
+  --fc-today-bg-color: #F5F4EF;
+  --fc-page-bg-color: #FFFFFF;
   --fc-event-border-color: transparent;
+  --fc-now-indicator-color: #B43838;
+  --fc-list-event-hover-bg-color: #ECEEE5;
 }
 
 .dentora-fc .fc-col-header-cell-cushion {
   font-size: 12px;
   font-weight: 600;
-  color: #4b5563;
+  color: #484F43;
   padding: 8px 4px;
 }
 
 .dentora-fc .fc-timegrid-slot-label-cushion {
   font-size: 11px;
-  color: #6b7280;
+  font-variant-numeric: tabular-nums;
+  color: #697064;
+}
+
+.dentora-fc .fc-daygrid-day-number {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #252A22;
+  padding: 6px;
 }
 
 .dentora-fc .fc-event {
   border-radius: 10px;
-  padding: 2px 6px;
+  padding: 3px 6px;
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
@@ -91,9 +106,9 @@ body {
 
 /* Odontogram shell harmonization */
 .dentora-odontogram-host .odontogram-root {
-  border-radius: 20px;
-  border: 1px solid #e5e8ef;
-  background: #ffffff;
+  border-radius: 18px;
+  border: 1px solid #DFE3D8;
+  background: #FFFFFF;
   overflow: hidden;
 }
 
@@ -102,6 +117,6 @@ body {
     display: none !important;
   }
   body {
-    background: #ffffff !important;
+    background: #FFFFFF !important;
   }
 }

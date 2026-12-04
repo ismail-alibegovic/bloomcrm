@@ -65,9 +65,12 @@ describe("money minor-unit arithmetic", () => {
     expect(voided.balanceMinor).toBe(0);
   });
 
-  it("formats BAM currency string", () => {
-    const formatted = formatMoneyMinor(12500, "BAM", "en");
-    expect(formatted).toContain("125.00");
-    expect(formatted).toContain("BAM");
+  it("formats BAM currency string in English and Bosnian", () => {
+    const enFormatted = formatMoneyMinor(12500, "BAM", "en");
+    expect(enFormatted).toContain("125.00");
+    expect(enFormatted).toContain("BAM");
+
+    const bsFormatted = formatMoneyMinor(656000, "BAM", "bs");
+    expect(bsFormatted).toBe("6.560,00 BAM");
   });
 });

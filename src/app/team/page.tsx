@@ -96,7 +96,7 @@ export default function TeamPage() {
         <div className="flex items-center justify-between">
           <h1 className="font-display text-xl font-bold text-text-primary">{t.team.title}</h1>
           {can("team:manage") && (
-            <Button size="pill" onClick={() => setAddOpen(true)}>
+            <Button size="md" onClick={() => setAddOpen(true)}>
               <Plus className="h-4 w-4" />
               {t.team.addMember}
             </Button>

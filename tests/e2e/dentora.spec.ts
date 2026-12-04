@@ -23,12 +23,14 @@ test.describe("Dentora E2E Workflows & Visual QA", () => {
     await page.waitForURL("**/");
     await expect(page.getByText("Stomatološka ordinacija Osmijeh").first()).toBeVisible({ timeout: 15000 });
     await expect(page.locator("canvas, svg.recharts-surface").first()).toBeVisible({ timeout: 15000 });
+    const dashBodyText = await page.locator("body").innerText();
+    expect(dashBodyText).not.toMatch(/\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/);
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "02-dashboard-1440.png"), fullPage: true });
 
     // Test BS <-> EN switch
-    await page.getByTitle("Switch language (BS / EN)").click();
+    await page.getByTestId("locale-switcher").click();
     await expect(page.getByText("Welcome back,").first()).toBeVisible({ timeout: 5000 });
-    await page.getByTitle("Switch language (BS / EN)").click();
+    await page.getByTestId("locale-switcher").click();
     await expect(page.getByText("Dobrodošli nazad,").first()).toBeVisible({ timeout: 5000 });
 
     // Responsive dashboard checks (1280, 1024, 768, 390)
@@ -39,6 +41,10 @@ test.describe("Dentora E2E Workflows & Visual QA", () => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "02d-dashboard-768.png") });
     await page.setViewportSize({ width: 390, height: 844 });
+    const hasHorizontalOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(hasHorizontalOverflow).toBe(false);
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "02e-dashboard-390.png") });
 
     // Restore desktop 1440
@@ -55,7 +61,7 @@ test.describe("Dentora E2E Workflows & Visual QA", () => {
       await firstApptCard.click();
       await expect(page.getByRole("dialog")).toBeVisible();
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, "05-appointment-drawer-1440.png") });
-      await page.getByRole("dialog").getByLabel("Close").click();
+      await page.getByRole("dialog").getByLabel(/Close|Zatvori/i).click();
     }
 
     // Switch to Week view (FullCalendar MIT)

@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { format } from "date-fns";
 import {
   AlertTriangle,
   Archive,
@@ -19,6 +18,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { formatMoneyMinor } from "@/lib/money";
+import { formatClinicDate, formatClinicDateTime } from "@/lib/i18n/format";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/input";
@@ -195,6 +195,7 @@ export default function PatientsPage() {
   };
 
   const currency = user?.clinicCurrency || "BAM";
+  const clinicTz = user?.clinicTimezone || "Europe/Sarajevo";
 
   return (
     <AppShell>
@@ -210,7 +211,7 @@ export default function PatientsPage() {
             {can("patients:export") && (
               <Button
                 variant="secondary"
-                size="pill"
+                size="md"
                 onClick={() => window.location.assign("/api/patients/export")}
               >
                 <Download className="h-4 w-4" />
@@ -218,7 +219,7 @@ export default function PatientsPage() {
               </Button>
             )}
             {can("patients:write") && (
-              <Button variant="primary" size="pill" onClick={() => setCreateOpen(true)}>
+              <Button variant="primary" size="md" onClick={() => setCreateOpen(true)}>
                 <Plus className="h-4 w-4" />
                 {t.patients.newPatient}
               </Button>
@@ -282,7 +283,26 @@ export default function PatientsPage() {
         {loading ? (
           <Skeleton className="h-96 w-full" />
         ) : patients.length === 0 ? (
-          <EmptyState icon={Users} title={t.common.noData} />
+          <EmptyState
+            icon={Users}
+            title={q || dentistFilter || status !== "ACTIVE" ? t.patients.emptyFilteredPatients : t.common.noData}
+            action={
+              q || dentistFilter || status !== "ACTIVE" ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    setQ("");
+                    setDentistFilter("");
+                    setStatus("ACTIVE");
+                    setPage(1);
+                  }}
+                >
+                  {t.patients.resetFilters}
+                </Button>
+              ) : undefined
+            }
+          />
         ) : (
           <Card className="overflow-hidden">
             <div className="overflow-x-auto">
@@ -312,7 +332,7 @@ export default function PatientsPage() {
                             </p>
                             {p.dateOfBirth && (
                               <p className="text-[11px] text-text-muted tabular-nums">
-                                {format(new Date(p.dateOfBirth), "dd.MM.yyyy")}
+                                {formatClinicDate(p.dateOfBirth, locale, clinicTz)}
                               </p>
                             )}
                           </div>
@@ -326,12 +346,10 @@ export default function PatientsPage() {
                         {p.assignedDentist?.fullName || "—"}
                       </td>
                       <td className="px-4 py-3 tabular-nums text-text-muted">
-                        {p.lastVisitAt ? format(new Date(p.lastVisitAt), "dd.MM.yyyy") : "—"}
+                        {formatClinicDate(p.lastVisitAt, locale, clinicTz)}
                       </td>
                       <td className="px-4 py-3 tabular-nums text-text-secondary">
-                        {p.nextAppointmentAt
-                          ? format(new Date(p.nextAppointmentAt), "dd.MM.yyyy HH:mm")
-                          : "—"}
+                        {formatClinicDateTime(p.nextAppointmentAt, locale, clinicTz)}
                       </td>
                       <td className="px-4 py-3 tabular-nums font-medium">
                         {p.outstandingBalanceMinor === null ? (
@@ -341,11 +359,18 @@ export default function PatientsPage() {
                             {formatMoneyMinor(p.outstandingBalanceMinor, currency, locale)}
                           </span>
                         ) : (
-                          <span className="text-text-muted">0.00 {currency}</span>
+                          <span className="text-text-muted">
+                            {formatMoneyMinor(0, currency, locale)}
+                          </span>
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        <StatusBadge status={p.status} />
+                        <StatusBadge
+                          status={p.status}
+                          label={
+                            t.statusLabels[p.status as keyof typeof t.statusLabels] || p.status
+                          }
+                        />
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
@@ -374,13 +399,14 @@ export default function PatientsPage() {
 
             {/* Pagination */}
             <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs text-text-muted">
-              <span>
-                Page {page} / {totalPages}
+              <span className="tabular-nums">
+                {t.patients.pageLabel} {page} / {totalPages}
               </span>
               <div className="flex items-center gap-1.5">
                 <Button
                   size="sm"
                   variant="secondary"
+                  aria-label={t.calendar.previousPeriod}
                   disabled={page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                 >
@@ -389,6 +415,7 @@ export default function PatientsPage() {
                 <Button
                   size="sm"
                   variant="secondary"
+                  aria-label={t.calendar.nextPeriod}
                   disabled={page >= totalPages}
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 >

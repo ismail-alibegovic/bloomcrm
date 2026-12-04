@@ -5,7 +5,7 @@ import { Button } from "./button";
 
 export function Avatar({
   name,
-  color = "#1570EF",
+  color = "#65744D",
   size = "md",
   className,
 }: {

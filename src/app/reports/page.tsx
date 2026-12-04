@@ -53,8 +53,8 @@ export default function ReportsPage() {
     <AppShell>
       <div className="mx-auto max-w-[1440px] space-y-5">
         <div>
-          <h1 className="font-display text-xl font-bold text-text-primary">{t.nav.reports}</h1>
-          <p className="text-xs text-text-muted">30-day operational & financial analytics</p>
+          <h1 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-text-primary">{t.nav.reports}</h1>
+          <p className="text-xs text-text-muted">{t.reports.subtitle}</p>
         </div>
 
         {error && <ErrorState title={error} onRetry={load} retryLabel={t.common.retry} />}
@@ -65,7 +65,7 @@ export default function ReportsPage() {
           <>
             <div className="grid gap-4 sm:grid-cols-4">
               <Card className="p-4">
-                <p className="text-xs text-text-muted">{t.nav.calendar}</p>
+                <p className="text-xs text-text-muted">{t.reports.appointmentsCount}</p>
                 <p className="mt-2 font-display text-2xl font-bold tabular-nums">
                   {data.appointmentsSummary.total}
                 </p>
@@ -98,10 +98,17 @@ export default function ReportsPage() {
                 <CardContent className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={data.chairUtilization} barSize={36}>
-                      <XAxis dataKey="name" fontSize={11} axisLine={false} tickLine={false} />
-                      <YAxis fontSize={11} axisLine={false} tickLine={false} />
-                      <Tooltip />
-                      <Bar dataKey="count" fill="#1570EF" radius={[8, 8, 0, 0]} />
+                      <XAxis dataKey="name" fontSize={11} axisLine={false} tickLine={false} stroke="#697064" />
+                      <YAxis fontSize={11} axisLine={false} tickLine={false} stroke="#697064" />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "#FFFFFF",
+                          border: "1px solid #DFE3D8",
+                          borderRadius: "10px",
+                          fontSize: "12px",
+                        }}
+                      />
+                      <Bar dataKey="count" fill="#65744D" radius={[8, 8, 2, 2]} isAnimationActive={false} />
                     </BarChart>
                   </ResponsiveContainer>
                 </CardContent>
@@ -120,10 +127,17 @@ export default function ReportsPage() {
                       }))}
                       barSize={28}
                     >
-                      <XAxis dataKey="name" fontSize={10} axisLine={false} tickLine={false} />
-                      <YAxis fontSize={11} axisLine={false} tickLine={false} />
-                      <Tooltip />
-                      <Bar dataKey="count" fill="#B8D4FE" radius={[8, 8, 0, 0]} />
+                      <XAxis dataKey="name" fontSize={10} axisLine={false} tickLine={false} stroke="#697064" />
+                      <YAxis fontSize={11} axisLine={false} tickLine={false} stroke="#697064" />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "#FFFFFF",
+                          border: "1px solid #DFE3D8",
+                          borderRadius: "10px",
+                          fontSize: "12px",
+                        }}
+                      />
+                      <Bar dataKey="count" fill="#B99870" radius={[8, 8, 2, 2]} isAnimationActive={false} />
                     </BarChart>
                   </ResponsiveContainer>
                 </CardContent>

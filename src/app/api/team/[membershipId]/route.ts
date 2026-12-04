@@ -62,7 +62,7 @@ export async function PATCH(
             userId: existing.userId,
             title: d.title ?? null,
             specialty: d.specialty ?? null,
-            color: d.color ?? "#1570EF",
+            color: d.color ?? "#65744D",
             isBookable: d.isBookable ?? (m.role === "OWNER" || m.role === "DENTIST"),
           },
           update: {

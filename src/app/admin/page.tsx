@@ -113,7 +113,7 @@ export default function PlatformAdminPage() {
               Aggregate platform metrics and clinic provisioning (no patient PHI exposed).
             </p>
           </div>
-          <Button size="pill" onClick={() => setCreateOpen(true)}>
+          <Button size="md" onClick={() => setCreateOpen(true)}>
             <Plus className="h-4 w-4" />
             New Clinic
           </Button>

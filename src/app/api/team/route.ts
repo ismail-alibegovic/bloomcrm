@@ -110,7 +110,7 @@ export async function POST(req: NextRequest) {
           userId: user.id,
           title: d.title ?? null,
           specialty: d.specialty ?? null,
-          color: d.color || "#1570EF",
+          color: d.color || "#65744D",
           isBookable: d.role === "OWNER" || d.role === "DENTIST",
         },
       });

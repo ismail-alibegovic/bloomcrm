@@ -3,26 +3,28 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-1 focus-visible:ring-offset-canvas disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        primary: "bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm",
-        ink: "bg-ink text-ink-foreground hover:bg-ink/90 shadow-sm",
+        primary: "bg-primary text-primary-foreground hover:bg-primary-hover",
+        ink: "bg-ink text-ink-foreground hover:bg-ink/90",
         secondary:
           "bg-surface text-text-primary border border-border hover:bg-surface-elevated",
         subtle:
-          "bg-primary-subtle text-primary hover:bg-primary/15",
+          "bg-olive-soft text-text-primary border border-primary/15 hover:bg-olive-soft/80",
+        oak:
+          "bg-oak-subtle text-text-primary border border-oak/35 hover:bg-oak/20",
         ghost:
           "text-text-secondary hover:bg-surface-elevated hover:text-text-primary",
         danger:
-          "bg-danger text-white hover:bg-danger/90 shadow-sm",
+          "bg-danger text-white hover:bg-danger/90",
       },
       size: {
         sm: "h-8 px-3 text-xs",
         md: "h-9 px-4",
         lg: "h-10 px-5",
-        pill: "h-10 px-5 rounded-full text-[13px]",
+        pill: "h-9 px-4 rounded-control text-[13px]",
         icon: "h-9 w-9",
       },
     },

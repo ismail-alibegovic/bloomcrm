@@ -5,7 +5,7 @@ import { requireTenantPermission, authErrorResponse } from "@/lib/tenant/context
 
 const chairSchema = z.object({
   name: z.string().min(1).max(80),
-  color: z.string().min(4).max(20).default("#1570EF"),
+  color: z.string().min(4).max(20).default("#65744D"),
   locationId: z.string().optional().nullable(),
   isActive: z.boolean().optional(),
 });

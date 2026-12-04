@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useI18n } from "@/lib/i18n/I18nProvider";
+import { formatClinicDate } from "@/lib/i18n/format";
 import {
   createEmptyOdontogramSnapshot,
   normalizeOdontogramSnapshot,
@@ -39,14 +40,14 @@ export interface RevisionSummary {
 
 const DENTORA_ODONTOGRAM_THEME: OdontogramThemeConfig = {
   colors: {
-    background: "#F4F6F9",
+    background: "#F5F4EF",
     panel: "#FFFFFF",
     card: "#FFFFFF",
-    text: "#111827",
-    muted: "#6B7280",
-    line: "#E6EAF0",
-    accent: "#1570EF",
-    accent2: "#15803D",
+    text: "#252A22",
+    muted: "#697064",
+    line: "#DFE3D8",
+    accent: "#65744D",
+    accent2: "#3E6B48",
   },
 };
 
@@ -200,7 +201,7 @@ export function DentoraOdontogramAdapter({
             </option>
             {revisions.map((rev) => (
               <option key={rev.id} value={rev.id}>
-                v{rev.revisionNumber} — {new Date(rev.createdAt).toLocaleDateString()} ({rev.author.fullName})
+                v{rev.revisionNumber} — {formatClinicDate(rev.createdAt, locale)} ({rev.author.fullName})
               </option>
             ))}
           </select>

@@ -33,7 +33,9 @@ export function formatMoneyMinor(
 ): string {
   const safeMinor = Math.trunc(amountMinor);
   const major = safeMinor / 100;
-  const formattedNumber = new Intl.NumberFormat(locale === "bs" ? "bs-BA" : "en-US", {
+  // Use de-DE for deterministic dot-thousands / comma-decimal formatting in Bosnian (e.g. 6.560,00 BAM)
+  const intlLocale = locale === "bs" ? "de-DE" : "en-US";
+  const formattedNumber = new Intl.NumberFormat(intlLocale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(major);

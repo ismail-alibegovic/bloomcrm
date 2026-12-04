@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
           chairs: {
             create: {
               name: "Stolica 1",
-              color: "#1570EF",
+              color: "#65744D",
               sortOrder: 1,
             },
           },
@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
               category: "Dijagnostika",
               defaultDurationMinutes: 30,
               defaultPriceMinor: 3500,
-              color: "#1570EF",
+              color: "#65744D",
             },
           },
         },
@@ -136,7 +136,7 @@ export async function POST(req: NextRequest) {
           clinicId: clinic.id,
           userId: owner.id,
           title: "Dr. med. dent.",
-          color: "#1570EF",
+          color: "#65744D",
           isBookable: true,
         },
       });

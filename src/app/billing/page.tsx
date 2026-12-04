@@ -2,13 +2,13 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { format } from "date-fns";
 import { CreditCard, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { formatMoneyMinor, parseMajorToMinor } from "@/lib/money";
+import { formatClinicDate } from "@/lib/i18n/format";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
@@ -135,7 +135,7 @@ export default function BillingPage() {
                         </Link>
                       </td>
                       <td className="px-4 py-3 tabular-nums text-text-muted">
-                        {format(new Date(inv.issuedAt), "dd.MM.yyyy")}
+                        {formatClinicDate(inv.issuedAt, locale)}
                       </td>
                       <td className="px-4 py-3 tabular-nums font-semibold">
                         {formatMoneyMinor(inv.totalMinor, inv.currency, locale)}

@@ -10,7 +10,7 @@ const serviceSchema = z.object({
   category: z.string().min(1).max(80),
   defaultDurationMinutes: z.number().int().min(5).max(480).default(30),
   defaultPriceMinor: z.number().int().min(0).default(0),
-  color: z.string().min(4).max(20).default("#1570EF"),
+  color: z.string().min(4).max(20).default("#65744D"),
   internalDescription: z.string().max(400).optional().nullable(),
   isActive: z.boolean().optional(),
 });

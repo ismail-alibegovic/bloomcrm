@@ -18,12 +18,21 @@ import {
   startOfWeek,
 } from "date-fns";
 import {
+  formatAppointmentCount,
+  formatClinicShortWeekday,
+  formatClinicTime,
+  formatClinicWeekdayDate,
+  getClinicDateKey,
+} from "@/lib/i18n/format";
+import { toZonedTime } from "date-fns-tz";
+import {
   Ban,
   Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
   Clock,
   Plus,
+  RotateCcw,
   Search,
   Stethoscope,
   UserPlus,
@@ -35,9 +44,9 @@ import { useI18n } from "@/lib/i18n/I18nProvider";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/input";
-import { AppointmentStatusBadge } from "@/components/ui/badge";
+import { AppointmentStatusBadge, Badge } from "@/components/ui/badge";
 import { Drawer, Modal } from "@/components/ui/modal";
-import { ErrorState, Skeleton } from "@/components/ui/states";
+import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { cn } from "@/lib/utils";
 
 type CalendarViewMode = "chairs" | "doctors" | "week" | "month" | "agenda";
@@ -117,11 +126,12 @@ interface PatientLite {
 
 const DAY_START_HOUR = 8;
 const DAY_END_HOUR = 19;
-const SLOT_HEIGHT = 22; // px per 15-min slot
+const SLOT_HEIGHT = 26; // px per 15-min slot (104px / hr for high legibility)
 
 export default function CalendarPage() {
-  const { can } = useAuth();
+  const { user, can } = useAuth();
   const { locale, t } = useI18n();
+  const clinicTz = user?.clinicTimezone || "Europe/Sarajevo";
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -365,7 +375,9 @@ export default function CalendarPage() {
           dentistId: editDentistId,
           internalNote: editNote || null,
           ...(statusOverride ? { status: statusOverride } : {}),
-          ...(statusOverride === "CANCELLED" ? { cancellationReason: cancelReason || "Cancelled" } : {}),
+          ...(statusOverride === "CANCELLED"
+            ? { cancellationReason: cancelReason || t.calendar.cancelDefaultReason }
+            : {}),
         }),
       });
       const data = await res.json();
@@ -520,14 +532,37 @@ export default function CalendarPage() {
         id: a.id,
         title: `${a.patient.firstName} ${a.patient.lastName} — ${
           locale === "bs" ? a.service?.nameBs || "Termin" : a.service?.nameEn || "Visit"
-        }`,
+        } (${t.appointmentStatuses[a.status as keyof typeof t.appointmentStatuses] || a.status})`,
         start: a.startTime,
         end: a.endTime,
-        backgroundColor: a.service?.color || a.chair.color || "#1570EF",
+        backgroundColor: a.chair.color || "#65744D",
         borderColor: "transparent",
       })),
-    [appointments, locale],
+    [appointments, locale, t],
   );
+
+  const hasActiveFilters = Boolean(
+    filterDentistId || filterChairId || filterStatus || filterServiceId || searchTerm.trim(),
+  );
+
+  const resetFilters = () => {
+    setFilterDentistId("");
+    setFilterChairId("");
+    setFilterStatus("");
+    setFilterServiceId("");
+    setSearchTerm("");
+  };
+
+  const now = new Date();
+  const isAnchorToday = getClinicDateKey(anchorDate, clinicTz) === getClinicDateKey(now, clinicTz);
+  const zonedNow = toZonedTime(now, clinicTz);
+  const nowMinutesFromStart =
+    (zonedNow.getHours() - DAY_START_HOUR) * 60 + zonedNow.getMinutes();
+  const showNowLine =
+    isAnchorToday &&
+    nowMinutesFromStart >= 0 &&
+    nowMinutesFromStart <= (DAY_END_HOUR - DAY_START_HOUR) * 60;
+  const nowLineTop = (nowMinutesFromStart / 15) * SLOT_HEIGHT;
 
   return (
     <AppShell>
@@ -535,25 +570,28 @@ export default function CalendarPage() {
         {/* Header */}
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h1 className="font-display text-xl font-bold text-text-primary">{t.calendar.title}</h1>
+            <h1 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-text-primary">
+              {t.calendar.title}
+            </h1>
             <p className="text-xs text-text-muted">
-              {format(anchorDate, "EEEE, dd.MM.yyyy")} · {appointments.length} {t.nav.calendar.toLowerCase()}
+              {formatClinicWeekdayDate(anchorDate, locale, clinicTz)} ·{" "}
+              {formatAppointmentCount(appointments.length, locale)}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* View Mode Switcher */}
-            <div className="inline-flex rounded-full border border-border bg-surface p-1">
+            <div className="inline-flex rounded-control border border-border bg-surface p-1">
               {(["chairs", "doctors", "week", "month", "agenda"] as CalendarViewMode[]).map((mode) => (
                 <button
                   key={mode}
                   type="button"
                   onClick={() => setView(mode)}
                   className={cn(
-                    "rounded-full px-3 py-1 text-xs font-medium transition-colors",
+                    "rounded-control px-3 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
                     view === mode
-                      ? "bg-ink text-ink-foreground"
-                      : "text-text-secondary hover:text-text-primary",
+                      ? "bg-olive-soft font-semibold text-text-primary"
+                      : "font-medium text-text-secondary hover:bg-surface-elevated hover:text-text-primary",
                   )}
                 >
                   {t.calendar.views[mode]}
@@ -563,12 +601,12 @@ export default function CalendarPage() {
 
             {can("appointments:write") && (
               <>
-                <Button size="pill" variant="secondary" onClick={() => setBlockOpen(true)}>
+                <Button size="md" variant="secondary" onClick={() => setBlockOpen(true)}>
                   <Ban className="h-3.5 w-3.5" />
                   {t.calendar.blockTime}
                 </Button>
                 <Button
-                  size="pill"
+                  size="md"
                   variant="primary"
                   onClick={() => handleOpenCreateAtSlot({ date: anchorDate })}
                 >
@@ -580,10 +618,10 @@ export default function CalendarPage() {
           </div>
         </div>
 
-        {/* Navigation & Filter Bar */}
-        <Card className="p-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5">
+        {/* Navigation & Grouped Filter Bar */}
+        <Card className="p-3.5 space-y-3">
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <div className="flex flex-wrap items-center gap-1.5">
               <Button
                 size="sm"
                 variant="secondary"
@@ -594,7 +632,8 @@ export default function CalendarPage() {
               <Button
                 size="icon"
                 variant="secondary"
-                aria-label="Previous"
+                aria-label={t.calendar.previousPeriod}
+                title={t.calendar.previousPeriod}
                 onClick={() =>
                   setAnchorDate((d) => addDays(d, view === "week" ? -7 : view === "month" ? -30 : -1))
                 }
@@ -603,16 +642,18 @@ export default function CalendarPage() {
               </Button>
               <Input
                 type="date"
+                aria-label={t.calendar.date}
                 value={format(anchorDate, "yyyy-MM-dd")}
                 onChange={(e) => {
                   if (e.target.value) setAnchorDate(new Date(`${e.target.value}T10:00:00`));
                 }}
-                className="h-8 w-36 text-xs"
+                className="h-9 w-40 text-xs"
               />
               <Button
                 size="icon"
                 variant="secondary"
-                aria-label="Next"
+                aria-label={t.calendar.nextPeriod}
+                title={t.calendar.nextPeriod}
                 onClick={() =>
                   setAnchorDate((d) => addDays(d, view === "week" ? 7 : view === "month" ? 30 : 1))
                 }
@@ -628,6 +669,7 @@ export default function CalendarPage() {
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder={t.patients.searchPlaceholder}
+                  aria-label={t.patients.searchPlaceholder}
                   className="h-8 w-44 pl-8 text-xs"
                 />
               </div>
@@ -635,6 +677,7 @@ export default function CalendarPage() {
               <Select
                 value={filterDentistId}
                 onChange={(e) => setFilterDentistId(e.target.value)}
+                aria-label={t.calendar.dentist}
                 className="h-8 w-40 text-xs"
               >
                 <option value="">{t.calendar.allDentists}</option>
@@ -648,6 +691,7 @@ export default function CalendarPage() {
               <Select
                 value={filterChairId}
                 onChange={(e) => setFilterChairId(e.target.value)}
+                aria-label={t.calendar.chair}
                 className="h-8 w-36 text-xs"
               >
                 <option value="">{t.calendar.allChairs}</option>
@@ -661,6 +705,7 @@ export default function CalendarPage() {
               <Select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
+                aria-label={t.calendar.status}
                 className="h-8 w-36 text-xs"
               >
                 <option value="">{t.calendar.allStatuses}</option>
@@ -674,6 +719,7 @@ export default function CalendarPage() {
               <Select
                 value={filterServiceId}
                 onChange={(e) => setFilterServiceId(e.target.value)}
+                aria-label={t.calendar.service}
                 className="h-8 w-36 text-xs"
               >
                 <option value="">{t.calendar.allServices}</option>
@@ -683,178 +729,304 @@ export default function CalendarPage() {
                   </option>
                 ))}
               </Select>
+
+              {hasActiveFilters && (
+                <Button size="sm" variant="oak" onClick={resetFilters}>
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  {t.calendar.resetFilters}
+                </Button>
+              )}
             </div>
           </div>
+
+          {/* Chair Color Legend */}
+          {chairs.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-2.5 text-xs">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="font-medium text-text-muted">{t.calendar.colorLegendChairs}</span>
+                {chairs.map((c) => (
+                  <span key={c.id} className="inline-flex items-center gap-1.5 text-text-secondary">
+                    <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
+                    <span>{c.name}</span>
+                  </span>
+                ))}
+              </div>
+              {showNowLine && (
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-danger">
+                  <span className="h-2 w-2 rounded-full bg-danger" />
+                  {t.calendar.nowLabel} · {formatClinicTime(now, clinicTz)}
+                </span>
+              )}
+            </div>
+          )}
         </Card>
 
         {error && <ErrorState title={error} onRetry={loadAppointments} retryLabel={t.common.retry} />}
+
+        {/* Clear Filtered-Empty vs Unfiltered-Empty Notice */}
+        {!loading && appointments.length === 0 && (
+          <EmptyState
+            icon={CalendarIcon}
+            title={hasActiveFilters ? t.calendar.emptyFilteredTitle : t.calendar.emptyDayTitle}
+            description={hasActiveFilters ? t.calendar.emptyFilteredHint : t.calendar.emptyDayHint}
+            action={
+              hasActiveFilters ? (
+                <Button size="sm" variant="secondary" onClick={resetFilters}>
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  {t.calendar.resetFilters}
+                </Button>
+              ) : can("appointments:write") ? (
+                <Button size="sm" variant="primary" onClick={() => handleOpenCreateAtSlot({ date: anchorDate })}>
+                  <Plus className="h-3.5 w-3.5" />
+                  {t.calendar.newAppointment}
+                </Button>
+              ) : undefined
+            }
+          />
+        )}
 
         {/* Calendar Body */}
         {loading ? (
           <Skeleton className="h-[520px] w-full" />
         ) : view === "chairs" || view === "doctors" ? (
-          <Card className="overflow-hidden">
-            <div className="overflow-x-auto">
-              <div className="min-w-[720px]">
-                {/* Column Headers */}
-                <div className="grid border-b border-border bg-surface-elevated" style={{ gridTemplateColumns: `72px repeat(${Math.max(1, resourceColumns.length)}, minmax(180px, 1fr))` }}>
-                  <div className="p-3 text-[11px] font-semibold text-text-muted flex items-center justify-center border-r border-border">
-                    <Clock className="h-3.5 w-3.5" />
-                  </div>
-                  {resourceColumns.map((col) => (
-                    <div
-                      key={col.id}
-                      className="flex items-center gap-2 border-r border-border px-3 py-2.5 last:border-r-0"
-                    >
-                      <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: col.color }} />
-                      <span className="truncate text-xs font-semibold text-text-primary">{col.title}</span>
+          <>
+            {/* Mobile Usable Day List (< md) */}
+            <div className="md:hidden space-y-2.5">
+              {appointments.map((a) => {
+                const statusLabel =
+                  t.appointmentStatuses[a.status as keyof typeof t.appointmentStatuses] || a.status;
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => openDrawer(a)}
+                    style={{ borderLeftColor: a.chair.color || "#65744D" }}
+                    className="w-full rounded-card border border-border border-l-4 bg-surface p-3.5 text-left shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-sm text-text-primary truncate">
+                          {a.patient.firstName} {a.patient.lastName}
+                        </p>
+                        <p className="mt-0.5 text-xs text-text-secondary truncate">
+                          {locale === "bs" ? a.service?.nameBs : a.service?.nameEn}
+                        </p>
+                      </div>
+                      <AppointmentStatusBadge status={a.status} label={statusLabel} />
                     </div>
-                  ))}
-                </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-text-muted tabular-nums">
+                      <span>{formatClinicTime(a.startTime, clinicTz)} – {formatClinicTime(a.endTime, clinicTz)}</span>
+                      <span>· {a.dentist.fullName}</span>
+                      <span>· {a.chair.name}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
 
-                {/* Time Grid */}
-                <div
-                  className="relative grid"
-                  style={{
-                    gridTemplateColumns: `72px repeat(${Math.max(1, resourceColumns.length)}, minmax(180px, 1fr))`,
-                    height: `${slots.length * SLOT_HEIGHT}px`,
-                  }}
-                >
-                  {/* Time Labels */}
-                  <div className="border-r border-border bg-surface">
-                    {slots.map((s) => (
+            {/* Desktop & Tablet Chair/Doctor Time Grid */}
+            <Card className="max-md:hidden md:block overflow-hidden">
+              <div className="overflow-x-auto">
+                <div className="min-w-[720px]">
+                  {/* Column Headers */}
+                  <div
+                    className="grid border-b border-border bg-surface-elevated"
+                    style={{ gridTemplateColumns: `76px repeat(${Math.max(1, resourceColumns.length)}, minmax(200px, 1fr))` }}
+                  >
+                    <div className="p-3 text-xs font-semibold text-text-secondary flex items-center justify-center border-r border-border">
+                      <Clock className="h-3.5 w-3.5" />
+                    </div>
+                    {resourceColumns.map((col) => (
                       <div
-                        key={s.label}
-                        style={{ height: `${SLOT_HEIGHT}px` }}
-                        className={cn(
-                          "px-2 text-right text-[10px] tabular-nums text-text-muted",
-                          s.minute === 0 ? "border-t border-border font-medium" : "border-t border-border-subtle/50",
-                        )}
+                        key={col.id}
+                        className="flex items-center gap-2 border-r border-border px-3.5 py-2.5 last:border-r-0"
                       >
-                        {s.minute === 0 ? s.label : ""}
+                        <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: col.color }} />
+                        <span className="truncate text-xs font-semibold text-text-primary">{col.title}</span>
                       </div>
                     ))}
                   </div>
 
-                  {/* Resource Columns */}
-                  {resourceColumns.map((col) => {
-                    const colAppts = appointments.filter((a) =>
-                      col.type === "chair" ? a.chairId === col.id : a.dentistId === col.id,
-                    );
-                    const colBlocked = blockedTimes.filter(
-                      (b) =>
-                        (b.chairId === null && b.dentistId === null) ||
-                        (col.type === "chair" && b.chairId === col.id) ||
-                        (col.type === "doctor" && b.dentistId === col.id),
-                    );
-
-                    return (
-                      <div key={col.id} className="relative border-r border-border last:border-r-0">
-                        {/* Clickable & droppable 15-min slots */}
-                        {slots.map((s) => (
-                          <div
-                            key={s.label}
-                            style={{ height: `${SLOT_HEIGHT}px` }}
-                            onClick={() =>
-                              handleOpenCreateAtSlot({
-                                date: anchorDate,
-                                timeStr: s.label,
-                                chairId: col.type === "chair" ? col.id : undefined,
-                                dentistId: col.type === "doctor" ? col.id : undefined,
-                              })
-                            }
-                            onDragOver={(e) => e.preventDefault()}
-                            onDrop={(e) =>
-                              void handleDragDropToResourceSlot(e, {
-                                hour: s.hour,
-                                minute: s.minute,
-                                chairId: col.type === "chair" ? col.id : undefined,
-                                dentistId: col.type === "doctor" ? col.id : undefined,
-                              })
-                            }
-                            className={cn(
-                              "cursor-pointer transition-colors hover:bg-primary-subtle/40",
-                              s.minute === 0 ? "border-t border-border" : "border-t border-border-subtle/50",
-                            )}
-                          />
-                        ))}
-
-                        {/* Blocked Time Overlay */}
-                        {colBlocked.map((b) => {
-                          const st = new Date(b.startTime);
-                          const en = new Date(b.endTime);
-                          const startMin = (st.getHours() - DAY_START_HOUR) * 60 + st.getMinutes();
-                          const dur = Math.max(15, (en.getTime() - st.getTime()) / 60000);
-                          const top = (startMin / 15) * SLOT_HEIGHT;
-                          const height = (dur / 15) * SLOT_HEIGHT;
-                          if (top < 0) return null;
-                          return (
-                            <div
-                              key={b.id}
-                              style={{ top: `${top}px`, height: `${height}px` }}
-                              className="pointer-events-none absolute left-1 right-1 rounded-control border border-dashed border-text-muted/40 bg-surface-elevated/90 px-2 py-1 text-[11px] text-text-muted"
-                            >
-                              {b.title}
-                            </div>
-                          );
-                        })}
-
-                        {/* Appointment Cards */}
-                        {colAppts.map((a) => {
-                          const st = new Date(a.startTime);
-                          const startMin = (st.getHours() - DAY_START_HOUR) * 60 + st.getMinutes();
-                          const top = (startMin / 15) * SLOT_HEIGHT;
-                          const height = Math.max(26, (a.durationMinutes / 15) * SLOT_HEIGHT);
-                          if (top < 0) return null;
-
-                          const color = a.service?.color || col.color || "#1570EF";
-                          const isCancelled = a.status === "CANCELLED" || a.status === "NO_SHOW";
-
-                          return (
-                            <button
-                              key={a.id}
-                              type="button"
-                              draggable={can("appointments:write")}
-                              onDragStart={(e) => {
-                                e.dataTransfer.setData("text/appointment-id", a.id);
-                              }}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                openDrawer(a);
-                              }}
-                              style={{
-                                top: `${top + 1}px`,
-                                height: `${height - 2}px`,
-                                borderLeftColor: color,
-                              }}
-                              className={cn(
-                                "absolute left-1 right-1 overflow-hidden rounded-control border border-border border-l-4 bg-surface px-2 py-1 text-left shadow-sm transition hover:shadow-md",
-                                isCancelled && "opacity-50 line-through",
-                              )}
-                            >
-                              <div className="flex items-center justify-between gap-1">
-                                <span className="truncate text-[11px] font-semibold text-text-primary">
-                                  {a.patient.firstName} {a.patient.lastName}
-                                </span>
-                                <span className="shrink-0 text-[10px] tabular-nums text-text-muted">
-                                  {format(st, "HH:mm")}
-                                </span>
-                              </div>
-                              {height >= 40 && (
-                                <p className="truncate text-[10px] text-text-muted">
-                                  {locale === "bs" ? a.service?.nameBs : a.service?.nameEn} · {a.dentist.fullName}
-                                </p>
-                              )}
-                            </button>
-                          );
-                        })}
+                  {/* Time Grid */}
+                  <div
+                    className="relative grid"
+                    style={{
+                      gridTemplateColumns: `76px repeat(${Math.max(1, resourceColumns.length)}, minmax(200px, 1fr))`,
+                      height: `${slots.length * SLOT_HEIGHT}px`,
+                    }}
+                  >
+                    {/* Live Current Time Line */}
+                    {showNowLine && (
+                      <div
+                        style={{ top: `${nowLineTop}px` }}
+                        className="pointer-events-none absolute left-[76px] right-0 z-20 flex items-center"
+                      >
+                        <span className="-ml-1 h-2 w-2 rounded-full bg-danger" />
+                        <div className="h-[1.5px] flex-1 bg-danger" />
                       </div>
-                    );
-                  })}
+                    )}
+
+                    {/* Time Labels */}
+                    <div className="border-r border-border bg-surface">
+                      {slots.map((s) => (
+                        <div
+                          key={s.label}
+                          style={{ height: `${SLOT_HEIGHT}px` }}
+                          className={cn(
+                            "px-2.5 flex items-start pt-0.5 justify-end text-[11px] tabular-nums",
+                            s.minute === 0
+                              ? "border-t border-border font-semibold text-text-secondary"
+                              : "border-t border-border-subtle text-text-muted",
+                          )}
+                        >
+                          {s.minute === 0 ? s.label : ""}
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Resource Columns */}
+                    {resourceColumns.map((col) => {
+                      const colAppts = appointments.filter((a) =>
+                        col.type === "chair" ? a.chairId === col.id : a.dentistId === col.id,
+                      );
+                      const colBlocked = blockedTimes.filter(
+                        (b) =>
+                          (b.chairId === null && b.dentistId === null) ||
+                          (col.type === "chair" && b.chairId === col.id) ||
+                          (col.type === "doctor" && b.dentistId === col.id),
+                      );
+
+                      return (
+                        <div key={col.id} className="relative border-r border-border last:border-r-0">
+                          {slots.map((s) => (
+                            <div
+                              key={s.label}
+                              style={{ height: `${SLOT_HEIGHT}px` }}
+                              onClick={() =>
+                                handleOpenCreateAtSlot({
+                                  date: anchorDate,
+                                  timeStr: s.label,
+                                  chairId: col.type === "chair" ? col.id : undefined,
+                                  dentistId: col.type === "doctor" ? col.id : undefined,
+                                })
+                              }
+                              onDragOver={(e) => e.preventDefault()}
+                              onDrop={(e) =>
+                                void handleDragDropToResourceSlot(e, {
+                                  hour: s.hour,
+                                  minute: s.minute,
+                                  chairId: col.type === "chair" ? col.id : undefined,
+                                  dentistId: col.type === "doctor" ? col.id : undefined,
+                                })
+                              }
+                              className={cn(
+                                "cursor-pointer transition-colors hover:bg-olive-soft/45",
+                                s.minute === 0 ? "border-t border-border" : "border-t border-border-subtle",
+                              )}
+                            />
+                          ))}
+
+                          {colBlocked.map((b) => {
+                            const st = toZonedTime(new Date(b.startTime), clinicTz);
+                            const en = toZonedTime(new Date(b.endTime), clinicTz);
+                            const startMin = (st.getHours() - DAY_START_HOUR) * 60 + st.getMinutes();
+                            const dur = Math.max(15, (en.getTime() - st.getTime()) / 60000);
+                            const top = (startMin / 15) * SLOT_HEIGHT;
+                            const height = (dur / 15) * SLOT_HEIGHT;
+                            if (top < 0) return null;
+                            return (
+                              <div
+                                key={b.id}
+                                style={{ top: `${top}px`, height: `${height}px` }}
+                                className="pointer-events-none absolute left-1 right-1 rounded-control border border-dashed border-oak bg-oak-subtle/75 px-2.5 py-1 text-[11px] font-medium text-text-secondary"
+                              >
+                                {b.title}
+                              </div>
+                            );
+                          })}
+
+                          {/* Appointment Cards — Colored Consistently by Chair, Status Shown Clearly with Text */}
+                          {colAppts.map((a) => {
+                            const st = toZonedTime(new Date(a.startTime), clinicTz);
+                            const startMin = (st.getHours() - DAY_START_HOUR) * 60 + st.getMinutes();
+                            const top = (startMin / 15) * SLOT_HEIGHT;
+                            const height = Math.max(24, (a.durationMinutes / 15) * SLOT_HEIGHT);
+                            if (top < 0) return null;
+
+                            const chairColor = a.chair.color || "#65744D";
+                            const isCancelled = a.status === "CANCELLED" || a.status === "NO_SHOW";
+                            const statusLabel =
+                              t.appointmentStatuses[a.status as keyof typeof t.appointmentStatuses] ||
+                              a.status;
+                            const serviceName =
+                              locale === "bs" ? a.service?.nameBs : a.service?.nameEn;
+                            const isShort = height < 44;
+
+                            return (
+                              <button
+                                key={a.id}
+                                type="button"
+                                draggable={can("appointments:write")}
+                                title={`${a.patient.firstName} ${a.patient.lastName} · ${formatClinicTime(a.startTime, clinicTz)} · ${serviceName || ""} · ${statusLabel}`}
+                                onDragStart={(e) => {
+                                  e.dataTransfer.setData("text/appointment-id", a.id);
+                                }}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openDrawer(a);
+                                }}
+                                style={{
+                                  top: `${top + 1}px`,
+                                  height: `${height - 2}px`,
+                                  borderLeftColor: chairColor,
+                                }}
+                                className={cn(
+                                  "absolute left-1.5 right-1.5 overflow-hidden rounded-control border border-border border-l-4 bg-surface px-2.5 py-1 text-left shadow-card transition hover:border-primary/40 hover:bg-surface-elevated/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                                  isCancelled && "opacity-60 line-through bg-surface-elevated",
+                                )}
+                              >
+                                <div className="flex items-center justify-between gap-1.5 leading-tight">
+                                  <span className="truncate text-xs font-semibold text-text-primary">
+                                    {a.patient.firstName} {a.patient.lastName}
+                                  </span>
+                                  <span className="shrink-0 text-[11px] font-medium tabular-nums text-text-secondary">
+                                    {formatClinicTime(a.startTime, clinicTz)}
+                                  </span>
+                                </div>
+                                {!isShort && (
+                                  <div className="mt-0.5 flex items-center justify-between gap-1.5">
+                                    <p className="truncate text-[11px] text-text-muted">
+                                      {serviceName} · {col.type === "chair" ? a.dentist.fullName : a.chair.name}
+                                    </p>
+                                    <Badge
+                                      tone={
+                                        a.status === "COMPLETED"
+                                          ? "success"
+                                          : a.status === "IN_PROGRESS"
+                                            ? "olive"
+                                            : a.status === "ARRIVED"
+                                              ? "oak"
+                                              : a.status === "CANCELLED"
+                                                ? "danger"
+                                                : "neutral"
+                                      }
+                                      className="px-1.5 py-0 text-[10px] shrink-0"
+                                    >
+                                      {statusLabel}
+                                    </Badge>
+                                  </div>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
-            </div>
-          </Card>
+            </Card>
+          </>
         ) : (
           <Card className="p-4 dentora-fc">
             <FullCalendar
@@ -866,11 +1038,23 @@ export default function CalendarPage() {
                     ? "dayGridMonth"
                     : "listWeek"
               }
-              key={view + format(anchorDate, "yyyy-MM-dd")}
+              key={`${view}-${locale}-${format(anchorDate, "yyyy-MM-dd")}`}
               initialDate={anchorDate}
+              firstDay={1}
+              nowIndicator={true}
               headerToolbar={false}
               slotMinTime="08:00:00"
               slotMaxTime="19:00:00"
+              slotLabelFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
+              eventTimeFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
+              dayHeaderContent={(args) => {
+                const dayLabel = formatClinicShortWeekday(args.date.getDay(), locale);
+                if (view === "month") return dayLabel;
+                const d = String(args.date.getDate()).padStart(2, "0");
+                const m = String(args.date.getMonth() + 1).padStart(2, "0");
+                return locale === "bs" ? `${dayLabel} ${d}.${m}.` : `${dayLabel} ${m}/${d}`;
+              }}
+              noEventsContent={t.calendar.emptyDayTitle}
               allDaySlot={false}
               editable={can("appointments:write")}
               selectable={can("appointments:write")}
@@ -1274,7 +1458,9 @@ export default function CalendarPage() {
       >
         <form onSubmit={handleCreateBlockedTime} className="space-y-3">
           <div>
-            <label className="mb-1 block text-xs font-medium text-text-secondary">Title</label>
+            <label className="mb-1 block text-xs font-medium text-text-secondary">
+              {t.documents.docTitle}
+            </label>
             <Input
               required
               value={blockTitle}

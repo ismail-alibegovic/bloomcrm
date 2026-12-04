@@ -20,6 +20,13 @@ const config: Config = {
           subtle: "var(--color-primary-subtle)",
           foreground: "var(--color-primary-foreground)",
         },
+        olive: {
+          soft: "var(--color-olive-soft)",
+        },
+        oak: {
+          DEFAULT: "var(--color-oak)",
+          subtle: "var(--color-oak-subtle)",
+        },
         ink: {
           DEFAULT: "var(--color-ink)",
           foreground: "var(--color-ink-foreground)",

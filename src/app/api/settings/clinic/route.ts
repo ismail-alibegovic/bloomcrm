@@ -59,7 +59,7 @@ export async function GET() {
         fullName: m.user.fullName,
         email: m.user.email,
         role: m.role,
-        color: m.user.staffProfiles[0]?.color ?? "#1570EF",
+        color: m.user.staffProfiles[0]?.color ?? "#65744D",
         title: m.user.staffProfiles[0]?.title ?? null,
       })),
     });
