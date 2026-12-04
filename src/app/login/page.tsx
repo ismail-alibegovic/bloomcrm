@@ -24,7 +24,7 @@ const DEMO_ACCOUNTS = [
 
 export default function LoginPage() {
   const { t, locale, setLocale } = useI18n();
-  const { refreshUser } = useAuth();
+  const { hydrateUser, refreshUser } = useAuth();
   const router = useRouter();
 
   const [email, setEmail] = useState("");
@@ -47,14 +47,17 @@ export default function LoginPage() {
         return;
       }
       const data = await res.json();
-      await refreshUser();
+      if (data.user && Array.isArray(data.user.permissions)) {
+        hydrateUser(data.user);
+      } else {
+        await refreshUser();
+      }
       toast.success(BRAND_CONFIG.productName);
       if (data.user?.isPlatformAdmin && !data.user?.activeClinicId) {
         router.push("/admin");
       } else {
         router.push("/");
       }
-      router.refresh();
     } catch {
       setError(t.common.errorLoad);
     } finally {

@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { Suspense } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowUpRight,
   Building2,
@@ -15,16 +17,6 @@ import {
   Stethoscope,
   Users,
 } from "lucide-react";
-import {
-  Bar,
-  BarChart,
-  Cell,
-  LabelList,
-  ResponsiveContainer,
-  Tooltip as RechartsTooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -44,6 +36,11 @@ import { Button } from "@/components/ui/button";
 import { Avatar, EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { cn } from "@/lib/utils";
 import type { DeltaTone, NextPatientRelation } from "@/lib/analytics/dashboard-metrics";
+
+const RevenueBarChart = dynamic(() => import("@/components/dashboard/RevenueBarChart"), {
+  ssr: false,
+  loading: () => <Skeleton className="h-52 w-full" />,
+});
 
 interface DashboardData {
   clinicTimezone?: string;
@@ -271,29 +268,28 @@ function CompletionGauge({
 export default function DashboardPage() {
   const { user, can } = useAuth();
   const { locale, t } = useI18n();
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
 
-  const loadDashboard = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/dashboard", { cache: "no-store" });
+  const dashboardQueryKey = ["dashboard", user?.clinicId ?? null] as const;
+  const {
+    data = null,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<DashboardData>({
+    queryKey: dashboardQueryKey,
+    enabled: Boolean(user?.clinicId),
+    staleTime: 30_000,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const res = await fetch("/api/dashboard");
       if (!res.ok) throw new Error("Failed");
-      setData(await res.json());
-    } catch {
-      setError(t.common.errorLoad);
-    } finally {
-      setLoading(false);
-    }
-  }, [t.common.errorLoad]);
+      return res.json();
+    },
+  });
 
-  useEffect(() => {
-    if (user?.clinicId) {
-      void loadDashboard();
-    }
-  }, [user?.clinicId, loadDashboard]);
+  const loading = Boolean(user?.clinicId) && isLoading && !data;
+  const error = isError ? t.common.errorLoad : null;
 
   const handleQuickStatus = async (appointmentId: string, status: string) => {
     const res = await fetch(`/api/appointments/${appointmentId}`, {
@@ -303,7 +299,8 @@ export default function DashboardPage() {
     });
     if (res.ok) {
       toast.success(t.appointmentStatuses[status as keyof typeof t.appointmentStatuses] || status);
-      void loadDashboard();
+      await queryClient.invalidateQueries({ queryKey: ["dashboard", user?.clinicId] });
+      await queryClient.invalidateQueries({ queryKey: ["appointments", user?.clinicId] });
     } else {
       toast.error(t.common.errorLoad);
     }
@@ -482,7 +479,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {error && <ErrorState title={error} onRetry={loadDashboard} retryLabel={t.common.retry} />}
+        {error && <ErrorState title={error} onRetry={() => void refetch()} retryLabel={t.common.retry} />}
 
         {loading || !data ? (
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-12">
@@ -563,65 +560,14 @@ export default function DashboardPage() {
                     </div>
 
                     <div className="sm:col-span-8 h-52 min-w-0">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={chartData} barSize={32} margin={{ top: 26, right: 6, left: 0, bottom: 0 }}>
-                          <XAxis dataKey="label" axisLine={false} tickLine={false} fontSize={12} stroke="#697064" />
-                          <YAxis axisLine={false} tickLine={false} fontSize={11} width={40} stroke="#697064" />
-                          <RechartsTooltip
-                            contentStyle={{
-                              backgroundColor: "#FFFFFF",
-                              border: "1px solid #DFE3D8",
-                              borderRadius: "12px",
-                              fontSize: "12px",
-                            }}
-                            formatter={(val: unknown) => [
-                              `${Number(val ?? 0).toLocaleString(locale === "bs" ? "de-DE" : "en-US")} ${currency}`,
-                              t.dashboard.billedTotal,
-                            ]}
-                          />
-                          <Bar dataKey="revenue" radius={[12, 12, 12, 12]} isAnimationActive={false}>
-                            {chartData.map((entry, idx) => (
-                              <Cell
-                                key={`cell-${idx}`}
-                                fill={entry.isHighlight ? "#65744D" : "#DCE3CD"}
-                              />
-                            ))}
-                            <LabelList
-                              dataKey="pillLabel"
-                              content={(props: { x?: unknown; y?: unknown; width?: unknown; index?: number }) => {
-                                const idx = props.index ?? -1;
-                                const entry = chartData[idx];
-                                if (!entry?.isHighlight) return null;
-                                const x = Number(props.x ?? 0);
-                                const y = Number(props.y ?? 0);
-                                const w = Number(props.width ?? 32);
-                                return (
-                                  <g transform={`translate(${x + w / 2}, ${Math.max(14, y - 10)})`}>
-                                    <rect
-                                      x={-36}
-                                      y={-12}
-                                      width={72}
-                                      height={20}
-                                      rx={10}
-                                      fill="#65744D"
-                                    />
-                                    <text
-                                      x={0}
-                                      y={1}
-                                      textAnchor="middle"
-                                      fill="#FFFFFF"
-                                      fontSize={10}
-                                      fontWeight={600}
-                                    >
-                                      {entry.pillLabel}
-                                    </text>
-                                  </g>
-                                );
-                              }}
-                            />
-                          </Bar>
-                        </BarChart>
-                      </ResponsiveContainer>
+                      <Suspense fallback={<Skeleton className="h-52 w-full" />}>
+                        <RevenueBarChart
+                          data={chartData}
+                          currency={currency}
+                          locale={locale}
+                          billedTotalLabel={t.dashboard.billedTotal}
+                        />
+                      </Suspense>
                     </div>
                   </div>
                 </CardContent>

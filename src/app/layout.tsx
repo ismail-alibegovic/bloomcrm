@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { Toaster } from "sonner";
 import { BRAND_CONFIG } from "@/config/brand";
 import { I18nProvider } from "@/lib/i18n/I18nProvider";
+import { QueryProvider } from "@/components/providers/QueryProvider";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import "./globals.css";
 
@@ -24,10 +25,12 @@ export default async function RootLayout({
     <html lang={initialLocale}>
       <body className="min-h-screen bg-canvas text-text-primary antialiased">
         <I18nProvider initialLocale={initialLocale}>
-          <AuthProvider>
-            {children}
-            <Toaster position="bottom-right" richColors closeButton />
-          </AuthProvider>
+          <QueryProvider>
+            <AuthProvider>
+              {children}
+              <Toaster position="bottom-right" richColors closeButton />
+            </AuthProvider>
+          </QueryProvider>
         </I18nProvider>
       </body>
     </html>

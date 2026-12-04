@@ -484,6 +484,7 @@ model Appointment {
   @@index([clinicId, dentistId, startTime])
   @@index([clinicId, chairId, startTime])
   @@index([clinicId, patientId, startTime])
+  @@index([clinicId, patientId, status, startTime])
   @@index([clinicId, status, startTime])
 }
 
@@ -733,6 +734,7 @@ model Invoice {
 
   @@unique([clinicId, invoiceNumber])
   @@index([clinicId, patientId, issuedAt])
+  @@index([clinicId, issuedAt])
   @@index([clinicId, status])
 }
 
@@ -807,6 +809,7 @@ model Notification {
   createdAt DateTime  @default(now()) @db.Timestamptz(3)
 
   @@index([clinicId, userId, readAt, createdAt])
+  @@index([clinicId, createdAt(sort: Desc)])
 }
 
 model AuditLog {

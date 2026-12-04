@@ -48,64 +48,65 @@ export async function GET(req: NextRequest) {
     const start = startParam ? new Date(startParam) : new Date(Date.now() - 7 * 86400_000);
     const end = endParam ? new Date(endParam) : new Date(Date.now() + 14 * 86400_000);
 
-    const appointments = await prisma.appointment.findMany({
-      where: {
-        clinicId,
-        startTime: { lt: end },
-        endTime: { gt: start },
-        ...(dentistId ? { dentistId } : {}),
-        ...(chairId ? { chairId } : {}),
-        ...(status ? { status: status as never } : {}),
-        ...(serviceId ? { serviceId } : {}),
-        ...(q
-          ? {
-              patient: {
-                OR: [
-                  { firstName: { contains: q, mode: "insensitive" } },
-                  { lastName: { contains: q, mode: "insensitive" } },
-                  { patientNumber: { contains: q, mode: "insensitive" } },
-                  { phone: { contains: q, mode: "insensitive" } },
-                ],
-              },
-            }
-          : {}),
-      },
-      include: {
-        patient: {
-          select: {
-            id: true,
-            patientNumber: true,
-            firstName: true,
-            lastName: true,
-            phone: true,
-            dateOfBirth: true,
-          },
+    const [appointments, blockedTimes] = await Promise.all([
+      prisma.appointment.findMany({
+        where: {
+          clinicId,
+          startTime: { lt: end },
+          endTime: { gt: start },
+          ...(dentistId ? { dentistId } : {}),
+          ...(chairId ? { chairId } : {}),
+          ...(status ? { status: status as never } : {}),
+          ...(serviceId ? { serviceId } : {}),
+          ...(q
+            ? {
+                patient: {
+                  OR: [
+                    { firstName: { contains: q, mode: "insensitive" } },
+                    { lastName: { contains: q, mode: "insensitive" } },
+                    { patientNumber: { contains: q, mode: "insensitive" } },
+                    { phone: { contains: q, mode: "insensitive" } },
+                  ],
+                },
+              }
+            : {}),
         },
-        dentist: { select: { id: true, fullName: true } },
-        chair: { select: { id: true, name: true, color: true } },
-        service: {
-          select: {
-            id: true,
-            code: true,
-            nameBs: true,
-            nameEn: true,
-            color: true,
-            defaultDurationMinutes: true,
+        include: {
+          patient: {
+            select: {
+              id: true,
+              patientNumber: true,
+              firstName: true,
+              lastName: true,
+              phone: true,
+              dateOfBirth: true,
+            },
           },
+          dentist: { select: { id: true, fullName: true } },
+          chair: { select: { id: true, name: true, color: true } },
+          service: {
+            select: {
+              id: true,
+              code: true,
+              nameBs: true,
+              nameEn: true,
+              color: true,
+              defaultDurationMinutes: true,
+            },
+          },
+          encounter: { select: { id: true, status: true } },
         },
-        encounter: { select: { id: true, status: true } },
-      },
-      orderBy: { startTime: "asc" },
-    });
-
-    const blockedTimes = await prisma.blockedTime.findMany({
-      where: {
-        clinicId,
-        startTime: { lt: end },
-        endTime: { gt: start },
-      },
-      orderBy: { startTime: "asc" },
-    });
+        orderBy: { startTime: "asc" },
+      }),
+      prisma.blockedTime.findMany({
+        where: {
+          clinicId,
+          startTime: { lt: end },
+          endTime: { gt: start },
+        },
+        orderBy: { startTime: "asc" },
+      }),
+    ]);
 
     return NextResponse.json({ appointments, blockedTimes });
   } catch (err) {

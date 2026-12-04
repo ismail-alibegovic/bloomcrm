@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import type { ClinicRole } from "@prisma/client";
@@ -67,31 +68,38 @@ export function authErrorResponse(err: unknown): NextResponse {
   );
 }
 
-export async function getSessionContext(
-  explicitToken?: string,
+async function resolveSessionContext(
+  token: string,
 ): Promise<AuthenticatedContext | null> {
-  let token = explicitToken;
-  if (!token) {
-    const cookieStore = await cookies();
-    token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  }
-  if (!token) return null;
-
   const verified = await verifySessionJwt(token);
   if (!verified) return null;
 
   const tokenHash = hashToken(verified.rawJti);
   const session = await prisma.session.findUnique({
     where: { id: verified.sessionId },
-    include: {
+    select: {
+      id: true,
+      revokedAt: true,
+      expiresAt: true,
+      tokenHash: true,
+      activeClinicId: true,
       user: {
-        include: {
+        select: {
+          id: true,
+          email: true,
+          fullName: true,
+          preferredLocale: true,
+          isPlatformAdmin: true,
+          isActive: true,
           memberships: {
             where: {
               isActive: true,
               clinic: { status: { in: ["ACTIVE", "TRIAL"] } },
             },
-            include: {
+            select: {
+              clinicId: true,
+              role: true,
+              customPermissions: true,
               clinic: {
                 select: {
                   id: true,
@@ -100,7 +108,6 @@ export async function getSessionContext(
                   timezone: true,
                   currency: true,
                   defaultLocale: true,
-                  status: true,
                 },
               },
             },
@@ -164,6 +171,22 @@ export async function getSessionContext(
     ipAddress,
     userAgent,
   };
+}
+
+const getSessionFromCookieCached = cache(async (): Promise<AuthenticatedContext | null> => {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  if (!token) return null;
+  return resolveSessionContext(token);
+});
+
+export async function getSessionContext(
+  explicitToken?: string,
+): Promise<AuthenticatedContext | null> {
+  if (explicitToken) {
+    return resolveSessionContext(explicitToken);
+  }
+  return getSessionFromCookieCached();
 }
 
 export async function requireAuth(

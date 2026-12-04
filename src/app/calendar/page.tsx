@@ -1,13 +1,10 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
-import FullCalendar from "@fullcalendar/react";
-import dayGridPlugin from "@fullcalendar/daygrid";
-import timeGridPlugin from "@fullcalendar/timegrid";
-import listPlugin from "@fullcalendar/list";
-import interactionPlugin from "@fullcalendar/interaction";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   addDays,
   endOfMonth,
@@ -19,7 +16,6 @@ import {
 } from "date-fns";
 import {
   formatAppointmentCount,
-  formatClinicShortWeekday,
   formatClinicTime,
   formatClinicWeekdayDate,
   getClinicDateKey,
@@ -48,6 +44,11 @@ import { AppointmentStatusBadge, Badge } from "@/components/ui/badge";
 import { Drawer, Modal } from "@/components/ui/modal";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { cn } from "@/lib/utils";
+
+const FullCalendarView = dynamic(() => import("@/components/calendar/FullCalendarView"), {
+  ssr: false,
+  loading: () => <Skeleton className="h-[620px] w-full" />,
+});
 
 type CalendarViewMode = "chairs" | "doctors" | "week" | "month" | "agenda";
 
@@ -134,24 +135,16 @@ export default function CalendarPage() {
   const clinicTz = user?.clinicTimezone || "Europe/Sarajevo";
   const router = useRouter();
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
 
   const [view, setView] = useState<CalendarViewMode>("chairs");
   const [anchorDate, setAnchorDate] = useState<Date>(() => new Date());
-  const [appointments, setAppointments] = useState<CalendarAppointment[]>([]);
-  const [blockedTimes, setBlockedTimes] = useState<BlockedTimeItem[]>([]);
-  const [chairs, setChairs] = useState<ChairItem[]>([]);
-  const [dentists, setDentists] = useState<DentistItem[]>([]);
-  const [services, setServices] = useState<ServiceItem[]>([]);
-  const [patients, setPatients] = useState<PatientLite[]>([]);
 
   const [filterDentistId, setFilterDentistId] = useState("");
   const [filterChairId, setFilterChairId] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
   const [filterServiceId, setFilterServiceId] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
-
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   // Selected appointment drawer
   const [selectedAppt, setSelectedAppt] = useState<CalendarAppointment | null>(null);
@@ -197,33 +190,62 @@ export default function CalendarPage() {
     }
   }, [searchParams]);
 
-  // Load clinic metadata (chairs, dentists, services, patients)
+  interface ClinicSettingsPayload {
+    chairs?: ChairItem[];
+    dentists?: DentistItem[];
+    services?: ServiceItem[];
+  }
+
+  const { data: clinicSettings } = useQuery<ClinicSettingsPayload>({
+    queryKey: ["clinic-settings", user?.clinicId ?? null],
+    enabled: Boolean(user?.clinicId),
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const res = await fetch("/api/settings/clinic");
+      if (!res.ok) throw new Error("Failed");
+      return res.json();
+    },
+  });
+
+  const chairs = useMemo(
+    () => (clinicSettings?.chairs ?? []).filter((c) => c.isActive),
+    [clinicSettings],
+  );
+  const dentists = useMemo(() => clinicSettings?.dentists ?? [], [clinicSettings]);
+  const services = useMemo(
+    () => (clinicSettings?.services ?? []).filter((s) => s.isActive),
+    [clinicSettings],
+  );
+
   useEffect(() => {
-    Promise.all([
-      fetch("/api/settings/clinic").then((r) => (r.ok ? r.json() : null)),
-      fetch("/api/patients?pageSize=100").then((r) => (r.ok ? r.json() : null)),
-    ])
-      .then(([clinicData, patientsData]) => {
-        if (clinicData) {
-          const activeChairs = (clinicData.chairs || []).filter((c: ChairItem) => c.isActive);
-          setChairs(activeChairs);
-          setDentists(clinicData.dentists || []);
-          const activeServices = (clinicData.services || []).filter((s: ServiceItem) => s.isActive);
-          setServices(activeServices);
-          if (activeChairs[0]) setNewChairId((prev) => prev || activeChairs[0].id);
-          if (clinicData.dentists?.[0]) setNewDentistId((prev) => prev || clinicData.dentists[0].id);
-          if (activeServices[0]) {
-            setNewServiceId((prev) => prev || activeServices[0].id);
-            setNewDuration(activeServices[0].defaultDurationMinutes);
-          }
+    if (chairs[0]) setNewChairId((prev) => prev || chairs[0].id);
+    if (dentists[0]) setNewDentistId((prev) => prev || dentists[0].id);
+    if (services[0]) {
+      setNewServiceId((prev) => {
+        if (!prev) {
+          setNewDuration(services[0].defaultDurationMinutes);
+          return services[0].id;
         }
-        if (patientsData?.patients) {
-          setPatients(patientsData.patients);
-          if (patientsData.patients[0]) setNewPatientId((prev) => prev || patientsData.patients[0].id);
-        }
-      })
-      .catch(() => undefined);
-  }, []);
+        return prev;
+      });
+    }
+  }, [chairs, dentists, services]);
+
+  const { data: patients = [] } = useQuery<PatientLite[]>({
+    queryKey: ["patients-compact", user?.clinicId ?? null],
+    enabled: Boolean(user?.clinicId) && createOpen,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const res = await fetch("/api/patients?compact=1&pageSize=100");
+      if (!res.ok) throw new Error("Failed");
+      const d = (await res.json()) as { patients?: PatientLite[] };
+      return d.patients ?? [];
+    },
+  });
+
+  useEffect(() => {
+    if (patients[0]) setNewPatientId((prev) => prev || patients[0].id);
+  }, [patients]);
 
   const range = useMemo(() => {
     if (view === "month") {
@@ -245,10 +267,27 @@ export default function CalendarPage() {
     };
   }, [anchorDate, view]);
 
-  const loadAppointments = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
+  const {
+    data: calendarData,
+    isLoading: apptsLoading,
+    isError: apptsError,
+    refetch: refetchAppointments,
+  } = useQuery<{ appointments?: CalendarAppointment[]; blockedTimes?: BlockedTimeItem[] }>({
+    queryKey: [
+      "appointments",
+      user?.clinicId ?? null,
+      range.start.toISOString(),
+      range.end.toISOString(),
+      filterDentistId,
+      filterChairId,
+      filterStatus,
+      filterServiceId,
+      searchTerm.trim(),
+    ],
+    enabled: Boolean(user?.clinicId),
+    staleTime: 20_000,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
       const qs = new URLSearchParams({
         start: range.start.toISOString(),
         end: range.end.toISOString(),
@@ -259,21 +298,28 @@ export default function CalendarPage() {
       if (filterServiceId) qs.set("serviceId", filterServiceId);
       if (searchTerm.trim()) qs.set("q", searchTerm.trim());
 
-      const res = await fetch(`/api/appointments?${qs.toString()}`, { cache: "no-store" });
+      const res = await fetch(`/api/appointments?${qs.toString()}`);
       if (!res.ok) throw new Error("Failed");
-      const data = await res.json();
-      setAppointments(data.appointments || []);
-      setBlockedTimes(data.blockedTimes || []);
-    } catch {
-      setError(t.common.errorLoad);
-    } finally {
-      setLoading(false);
-    }
-  }, [range, filterDentistId, filterChairId, filterStatus, filterServiceId, searchTerm, t.common.errorLoad]);
+      return res.json();
+    },
+  });
 
-  useEffect(() => {
-    void loadAppointments();
-  }, [loadAppointments]);
+  const appointments = useMemo(() => calendarData?.appointments ?? [], [calendarData]);
+  const blockedTimes = useMemo(() => calendarData?.blockedTimes ?? [], [calendarData]);
+  const loading = Boolean(user?.clinicId) && apptsLoading && !calendarData;
+  const error = apptsError ? t.common.errorLoad : null;
+
+  const invalidateCalendarQueries = useCallback(
+    (includePatients = false) => {
+      void queryClient.invalidateQueries({ queryKey: ["appointments", user?.clinicId] });
+      void queryClient.invalidateQueries({ queryKey: ["dashboard", user?.clinicId] });
+      if (includePatients) {
+        void queryClient.invalidateQueries({ queryKey: ["patients", user?.clinicId] });
+        void queryClient.invalidateQueries({ queryKey: ["patients-compact", user?.clinicId] });
+      }
+    },
+    [queryClient, user?.clinicId],
+  );
 
   const openDrawer = (appt: CalendarAppointment) => {
     setSelectedAppt(appt);
@@ -347,13 +393,14 @@ export default function CalendarPage() {
       }
 
       toast.success(t.calendar.newAppointment);
+      const createdInlinePatient = quickNewPatientMode;
       setCreateOpen(false);
       setNewNote("");
       setQuickNewPatientMode(false);
       setInlineFirstName("");
       setInlineLastName("");
       setInlinePhone("");
-      void loadAppointments();
+      invalidateCalendarQueries(createdInlinePatient);
     } finally {
       setCreating(false);
     }
@@ -387,7 +434,7 @@ export default function CalendarPage() {
       }
       toast.success(t.common.save);
       setSelectedAppt(null);
-      void loadAppointments();
+      invalidateCalendarQueries();
     } finally {
       setSavingDrawer(false);
     }
@@ -431,7 +478,7 @@ export default function CalendarPage() {
       toast.success(t.calendar.blockTime);
       setBlockOpen(false);
       setBlockTitle("");
-      void loadAppointments();
+      invalidateCalendarQueries();
     } else {
       const d = await res.json();
       toast.error(d.error || t.common.errorLoad);
@@ -454,7 +501,7 @@ export default function CalendarPage() {
     } else {
       toast.success(t.calendar.rescheduleSave);
     }
-    void loadAppointments();
+    invalidateCalendarQueries();
   };
 
   const handleDragDropToResourceSlot = async (
@@ -487,7 +534,7 @@ export default function CalendarPage() {
     } else {
       toast.success(t.calendar.rescheduleSave);
     }
-    void loadAppointments();
+    invalidateCalendarQueries();
   };
 
   // Slots for custom Chair/Doctor Board
@@ -761,7 +808,7 @@ export default function CalendarPage() {
           )}
         </Card>
 
-        {error && <ErrorState title={error} onRetry={loadAppointments} retryLabel={t.common.retry} />}
+        {error && <ErrorState title={error} onRetry={() => void refetchAppointments()} retryLabel={t.common.retry} />}
 
         {/* Clear Filtered-Empty vs Unfiltered-Empty Notice */}
         {!loading && appointments.length === 0 && (
@@ -1029,54 +1076,26 @@ export default function CalendarPage() {
           </>
         ) : (
           <Card className="p-4 dentora-fc">
-            <FullCalendar
-              plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
-              initialView={
-                view === "week"
-                  ? "timeGridWeek"
-                  : view === "month"
-                    ? "dayGridMonth"
-                    : "listWeek"
-              }
-              key={`${view}-${locale}-${format(anchorDate, "yyyy-MM-dd")}`}
-              initialDate={anchorDate}
-              firstDay={1}
-              nowIndicator={true}
-              headerToolbar={false}
-              slotMinTime="08:00:00"
-              slotMaxTime="19:00:00"
-              slotLabelFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
-              eventTimeFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
-              dayHeaderContent={(args) => {
-                const dayLabel = formatClinicShortWeekday(args.date.getDay(), locale);
-                if (view === "month") return dayLabel;
-                const d = String(args.date.getDate()).padStart(2, "0");
-                const m = String(args.date.getMonth() + 1).padStart(2, "0");
-                return locale === "bs" ? `${dayLabel} ${d}.${m}.` : `${dayLabel} ${m}/${d}`;
-              }}
-              noEventsContent={t.calendar.emptyDayTitle}
-              allDaySlot={false}
-              editable={can("appointments:write")}
-              selectable={can("appointments:write")}
-              events={fcEvents}
-              eventClick={(info) => {
-                const found = appointments.find((a) => a.id === info.event.id);
-                if (found) openDrawer(found);
-              }}
-              dateClick={(info) => {
-                handleOpenCreateAtSlot({
-                  date: info.date,
-                  timeStr: format(info.date, "HH:mm") === "00:00" ? "09:00" : format(info.date, "HH:mm"),
-                });
-              }}
-              eventDrop={(info) =>
-                void handleFullCalendarMove(info.event.id, info.event.start, info.event.end)
-              }
-              eventResize={(info) =>
-                void handleFullCalendarMove(info.event.id, info.event.start, info.event.end)
-              }
-              height={620}
-            />
+            <Suspense fallback={<Skeleton className="h-[620px] w-full" />}>
+              <FullCalendarView
+                view={view === "week" || view === "month" ? view : "agenda"}
+                locale={locale}
+                anchorDate={anchorDate}
+                editable={can("appointments:write")}
+                events={fcEvents}
+                emptyDayTitle={t.calendar.emptyDayTitle}
+                onEventClick={(eventId) => {
+                  const found = appointments.find((a) => a.id === eventId);
+                  if (found) openDrawer(found);
+                }}
+                onDateClick={(date, timeStr) => {
+                  handleOpenCreateAtSlot({ date, timeStr });
+                }}
+                onEventMove={(eventId, start, end) =>
+                  void handleFullCalendarMove(eventId, start, end)
+                }
+              />
+            </Suspense>
           </Card>
         )}
       </div>

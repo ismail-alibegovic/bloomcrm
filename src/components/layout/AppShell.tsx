@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Activity,
   BarChart3,
@@ -61,6 +62,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { locale, setLocale, t } = useI18n();
   const pathname = usePathname();
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -71,7 +73,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     patients: Array<{ id: string; patientNumber: string; firstName: string; lastName: string; phone: string }>;
     appointments: Array<{ id: string; startTime: string; patient: { id: string; firstName: string; lastName: string }; service: { nameBs: string; nameEn: string } | null }>;
   } | null>(null);
-  const [notifications, setNotifications] = useState<Array<{ id: string; title: string; body: string; readAt: string | null }>>([]);
+
+  type NotificationItem = { id: string; title: string; body: string; readAt: string | null };
+  const notifQueryKey = useMemo(
+    () => ["notifications", user?.clinicId ?? null, user?.id ?? null] as const,
+    [user?.clinicId, user?.id],
+  );
+  const { data: notifications = [] } = useQuery<NotificationItem[]>({
+    queryKey: notifQueryKey,
+    enabled: Boolean(user?.clinicId),
+    staleTime: 60_000,
+    queryFn: async () => {
+      const res = await fetch("/api/notifications");
+      if (!res.ok) throw new Error("Failed to load notifications");
+      const d = (await res.json()) as { notifications?: NotificationItem[] };
+      return d.notifications ?? [];
+    },
+  });
 
   useEffect(() => {
     if (!loading && !user) {
@@ -102,16 +120,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }, 220);
     return () => clearTimeout(timer);
   }, [searchQuery]);
-
-  useEffect(() => {
-    if (!user?.clinicId) return;
-    fetch("/api/notifications")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.notifications) setNotifications(d.notifications);
-      })
-      .catch(() => undefined);
-  }, [user?.clinicId]);
 
   const primaryNav = useMemo(() => {
     const items: NavItem[] = [
@@ -343,7 +351,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       type="button"
                       onClick={() => {
                         void fetch("/api/notifications", { method: "PATCH", body: "{}" });
-                        setNotifications((prev) => prev.map((n) => ({ ...n, readAt: new Date().toISOString() })));
+                        queryClient.setQueryData<NotificationItem[]>(notifQueryKey, (prev) =>
+                          (prev ?? []).map((n) => ({ ...n, readAt: new Date().toISOString() })),
+                        );
                       }}
                       className="text-[11px] font-medium text-primary hover:underline"
                     >

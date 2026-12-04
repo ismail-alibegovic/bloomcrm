@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   Archive,
@@ -47,17 +48,13 @@ export default function PatientsPage() {
   const { locale, t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
 
-  const [patients, setPatients] = useState<PatientRow[]>([]);
-  const [dentists, setDentists] = useState<Array<{ id: string; fullName: string }>>([]);
   const [q, setQ] = useState("");
+  const [debouncedQ, setDebouncedQ] = useState("");
   const [status, setStatus] = useState("ACTIVE");
   const [dentistFilter, setDentistFilter] = useState("");
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   // Create Modal
   const [createOpen, setCreateOpen] = useState(false);
@@ -83,47 +80,61 @@ export default function PatientsPage() {
   }, [searchParams]);
 
   useEffect(() => {
-    fetch("/api/settings/clinic")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.dentists) {
-          setDentists(d.dentists);
-          if (d.dentists[0]) setAssignedDentistId((prev) => prev || d.dentists[0].id);
-        }
-      })
-      .catch(() => undefined);
-  }, []);
+    const trimmed = q.trim();
+    if (trimmed === debouncedQ) return;
+    const timer = setTimeout(() => setDebouncedQ(trimmed), 150);
+    return () => clearTimeout(timer);
+  }, [q, debouncedQ]);
 
-  const loadPatients = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
+  const { data: clinicSettings } = useQuery<{ dentists?: Array<{ id: string; fullName: string }> }>({
+    queryKey: ["clinic-settings", user?.clinicId ?? null],
+    enabled: Boolean(user?.clinicId),
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const res = await fetch("/api/settings/clinic");
+      if (!res.ok) throw new Error("Failed");
+      return res.json();
+    },
+  });
+
+  const dentists = useMemo(() => clinicSettings?.dentists ?? [], [clinicSettings]);
+
+  useEffect(() => {
+    if (dentists[0]) setAssignedDentistId((prev) => prev || dentists[0].id);
+  }, [dentists]);
+
+  const {
+    data: patientsData,
+    isLoading: patientsLoading,
+    isError: patientsError,
+    refetch: refetchPatients,
+  } = useQuery<{
+    patients?: PatientRow[];
+    pagination?: { total?: number; totalPages?: number };
+  }>({
+    queryKey: ["patients", user?.clinicId ?? null, page, status, debouncedQ, dentistFilter],
+    enabled: Boolean(user?.clinicId),
+    staleTime: 30_000,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
       const qs = new URLSearchParams({
         page: String(page),
         pageSize: "15",
         status,
       });
-      if (q.trim()) qs.set("q", q.trim());
+      if (debouncedQ) qs.set("q", debouncedQ);
       if (dentistFilter) qs.set("dentistId", dentistFilter);
-      const res = await fetch(`/api/patients?${qs.toString()}`, { cache: "no-store" });
+      const res = await fetch(`/api/patients?${qs.toString()}`);
       if (!res.ok) throw new Error("Failed");
-      const data = await res.json();
-      setPatients(data.patients || []);
-      setTotalPages(data.pagination?.totalPages ?? 1);
-      setTotalCount(data.pagination?.total ?? 0);
-    } catch {
-      setError(t.common.errorLoad);
-    } finally {
-      setLoading(false);
-    }
-  }, [page, status, q, dentistFilter, t.common.errorLoad]);
+      return res.json();
+    },
+  });
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      void loadPatients();
-    }, 150);
-    return () => clearTimeout(timer);
-  }, [loadPatients]);
+  const patients = patientsData?.patients ?? [];
+  const totalPages = patientsData?.pagination?.totalPages ?? 1;
+  const totalCount = patientsData?.pagination?.total ?? 0;
+  const loading = Boolean(user?.clinicId) && patientsLoading && !patientsData;
+  const error = patientsError ? t.common.errorLoad : null;
 
   // Duplicate check
   useEffect(() => {
@@ -174,6 +185,9 @@ export default function PatientsPage() {
       }
       toast.success(t.patients.newPatient);
       setCreateOpen(false);
+      await queryClient.invalidateQueries({ queryKey: ["patients", user?.clinicId] });
+      await queryClient.invalidateQueries({ queryKey: ["patients-compact", user?.clinicId] });
+      await queryClient.invalidateQueries({ queryKey: ["dashboard", user?.clinicId] });
       router.push(`/patients/${data.patient.id}`);
     } finally {
       setSubmitting(false);
@@ -188,7 +202,9 @@ export default function PatientsPage() {
     });
     if (res.ok) {
       toast.success(t.patients.archived);
-      void loadPatients();
+      await queryClient.invalidateQueries({ queryKey: ["patients", user?.clinicId] });
+      await queryClient.invalidateQueries({ queryKey: ["patients-compact", user?.clinicId] });
+      await queryClient.invalidateQueries({ queryKey: ["dashboard", user?.clinicId] });
     } else {
       toast.error(t.common.errorLoad);
     }
@@ -277,7 +293,7 @@ export default function PatientsPage() {
           </div>
         </Card>
 
-        {error && <ErrorState title={error} onRetry={loadPatients} retryLabel={t.common.retry} />}
+        {error && <ErrorState title={error} onRetry={() => void refetchPatients()} retryLabel={t.common.retry} />}
 
         {/* Table */}
         {loading ? (
@@ -324,7 +340,7 @@ export default function PatientsPage() {
                   {patients.map((p) => (
                     <tr key={p.id} className="hover:bg-surface-elevated/60 transition-colors">
                       <td className="px-4 py-3">
-                        <Link href={`/patients/${p.id}`} className="flex items-center gap-2.5 group">
+                        <Link href={`/patients/${p.id}`} prefetch={false} className="flex items-center gap-2.5 group">
                           <Avatar name={`${p.firstName} ${p.lastName}`} size="sm" />
                           <div>
                             <p className="font-semibold text-text-primary group-hover:text-primary">
@@ -374,7 +390,7 @@ export default function PatientsPage() {
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
-                          <Link href={`/patients/${p.id}`}>
+                          <Link href={`/patients/${p.id}`} prefetch={false}>
                             <Button size="sm" variant="secondary">
                               {t.dashboard.openAction}
                             </Button>

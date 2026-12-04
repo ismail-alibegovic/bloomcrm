@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db/prisma";
 import { verifyPassword } from "@/lib/auth/password";
+import { getEffectivePermissions } from "@/lib/auth/rbac";
 import { createSession, setSessionCookie } from "@/lib/auth/session";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { recordAuditLog } from "@/lib/audit/logger";
@@ -48,13 +49,32 @@ export async function POST(req: NextRequest) {
   const email = parsed.data.email.trim().toLowerCase();
   const user = await prisma.user.findUnique({
     where: { email },
-    include: {
+    select: {
+      id: true,
+      email: true,
+      fullName: true,
+      preferredLocale: true,
+      isPlatformAdmin: true,
+      isActive: true,
+      passwordHash: true,
       memberships: {
         where: {
           isActive: true,
           clinic: { status: { in: ["ACTIVE", "TRIAL"] } },
         },
-        include: { clinic: { select: { id: true, name: true } } },
+        select: {
+          role: true,
+          customPermissions: true,
+          clinic: {
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+              timezone: true,
+              currency: true,
+            },
+          },
+        },
         orderBy: { createdAt: "asc" },
       },
     },
@@ -69,39 +89,61 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
   }
 
-  const defaultClinicId = user.memberships[0]?.clinic.id ?? null;
+  const activeMembership = user.memberships[0] ?? null;
+  const defaultClinicId = activeMembership?.clinic.id ?? null;
+  const userAgent = req.headers.get("user-agent");
+
   const { token, expiresAt } = await createSession({
     userId: user.id,
     activeClinicId: defaultClinicId,
     ipAddress: ip,
-    userAgent: req.headers.get("user-agent"),
+    userAgent,
   });
 
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { lastLoginAt: new Date() },
-  });
+  await Promise.all([
+    prisma.user.update({
+      where: { id: user.id },
+      data: { lastLoginAt: new Date() },
+    }),
+    setSessionCookie(token, expiresAt),
+    recordAuditLog({
+      clinicId: defaultClinicId,
+      actorId: user.id,
+      action: "USER_LOGIN",
+      resourceType: "User",
+      resourceId: user.id,
+      ipAddress: ip,
+      userAgent,
+    }),
+  ]);
 
-  await setSessionCookie(token, expiresAt);
-
-  await recordAuditLog({
-    clinicId: defaultClinicId,
-    actorId: user.id,
-    action: "USER_LOGIN",
-    resourceType: "User",
-    resourceId: user.id,
-    ipAddress: ip,
-    userAgent: req.headers.get("user-agent"),
-  });
+  const preferredLocale = user.preferredLocale === "en" ? "en" : "bs";
 
   return NextResponse.json({
     user: {
       id: user.id,
       email: user.email,
       fullName: user.fullName,
-      preferredLocale: user.preferredLocale,
+      preferredLocale,
       isPlatformAdmin: user.isPlatformAdmin,
       activeClinicId: defaultClinicId,
+      clinicId: activeMembership?.clinic.id ?? null,
+      clinicName: activeMembership?.clinic.name ?? null,
+      clinicTimezone: activeMembership?.clinic.timezone ?? "Europe/Sarajevo",
+      clinicCurrency: activeMembership?.clinic.currency ?? "BAM",
+      clinicRole: activeMembership?.role ?? null,
+      permissions: activeMembership
+        ? getEffectivePermissions(
+            activeMembership.role,
+            activeMembership.customPermissions,
+          )
+        : [],
+      memberships: user.memberships.map((m) => ({
+        clinicId: m.clinic.id,
+        clinicName: m.clinic.name,
+        clinicSlug: m.clinic.slug,
+        role: m.role,
+      })),
     },
   });
 }

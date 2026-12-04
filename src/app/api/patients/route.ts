@@ -38,6 +38,7 @@ export async function GET(req: NextRequest) {
     const page = Math.max(1, Number(req.nextUrl.searchParams.get("page") || "1"));
     const pageSize = Math.min(100, Math.max(5, Number(req.nextUrl.searchParams.get("pageSize") || "20")));
     const sort = req.nextUrl.searchParams.get("sort") || "lastName";
+    const compact = req.nextUrl.searchParams.get("compact") === "1";
 
     const canSeeBilling = hasPermission(ctx.clinicRole, "billing:read", ctx.permissions);
 
@@ -65,6 +66,32 @@ export async function GET(req: NextRequest) {
           ? ({ patientNumber: "asc" } as const)
           : ([{ lastName: "asc" }, { firstName: "asc" }] as const);
 
+    if (compact) {
+      const patients = await prisma.patient.findMany({
+        where,
+        select: {
+          id: true,
+          patientNumber: true,
+          firstName: true,
+          lastName: true,
+          phone: true,
+        },
+        orderBy: orderBy as never,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      });
+
+      return NextResponse.json({
+        patients,
+        pagination: {
+          page,
+          pageSize,
+          total: patients.length,
+          totalPages: 1,
+        },
+      });
+    }
+
     const [total, patients] = await Promise.all([
       prisma.patient.count({ where }),
       prisma.patient.findMany({
@@ -81,17 +108,6 @@ export async function GET(req: NextRequest) {
           status: true,
           preferredLanguage: true,
           assignedDentist: { select: { id: true, fullName: true } },
-          appointments: {
-            select: { startTime: true, status: true },
-            orderBy: { startTime: "desc" },
-            take: 10,
-          },
-          invoices: canSeeBilling
-            ? {
-                where: { balanceMinor: { gt: 0 }, status: { not: "VOID" } },
-                select: { balanceMinor: true },
-              }
-            : false,
         },
         orderBy: orderBy as never,
         skip: (page - 1) * pageSize,
@@ -99,40 +115,68 @@ export async function GET(req: NextRequest) {
       }),
     ]);
 
-    const now = Date.now();
-    const mapped = patients.map((p) => {
-      const completedPast = p.appointments.find(
-        (a) => a.status === "COMPLETED" && a.startTime.getTime() <= now,
-      );
-      const nextUpcoming = [...p.appointments]
-        .reverse()
-        .find(
-          (a) =>
-            a.startTime.getTime() >= now &&
-            a.status !== "CANCELLED" &&
-            a.status !== "NO_SHOW",
-        );
-      const outstandingBalanceMinor = Array.isArray(p.invoices)
-        ? p.invoices.reduce((sum, inv) => sum + inv.balanceMinor, 0)
-        : null;
+    const patientIds = patients.map((p) => p.id);
+    const nowDate = new Date();
 
-      return {
-        id: p.id,
-        patientNumber: p.patientNumber,
-        firstName: p.firstName,
-        lastName: p.lastName,
-        dateOfBirth: p.dateOfBirth,
-        phone: p.phone,
-        email: p.email,
-        city: p.city,
-        status: p.status,
-        preferredLanguage: p.preferredLanguage,
-        assignedDentist: p.assignedDentist,
-        lastVisitAt: completedPast?.startTime ?? null,
-        nextAppointmentAt: nextUpcoming?.startTime ?? null,
-        outstandingBalanceMinor,
-      };
-    });
+    const [lastVisits, nextAppointments, invoiceBalances] = patientIds.length
+      ? await Promise.all([
+          prisma.appointment.groupBy({
+            by: ["patientId"],
+            where: {
+              clinicId,
+              patientId: { in: patientIds },
+              status: "COMPLETED",
+              startTime: { lte: nowDate },
+            },
+            _max: { startTime: true },
+          }),
+          prisma.appointment.groupBy({
+            by: ["patientId"],
+            where: {
+              clinicId,
+              patientId: { in: patientIds },
+              startTime: { gte: nowDate },
+              status: { notIn: ["CANCELLED", "NO_SHOW"] },
+            },
+            _min: { startTime: true },
+          }),
+          canSeeBilling
+            ? prisma.invoice.groupBy({
+                by: ["patientId"],
+                where: {
+                  clinicId,
+                  patientId: { in: patientIds },
+                  balanceMinor: { gt: 0 },
+                  status: { not: "VOID" },
+                },
+                _sum: { balanceMinor: true },
+              })
+            : Promise.resolve([]),
+        ])
+      : [[], [], []];
+
+    const lastVisitMap = new Map(lastVisits.map((r) => [r.patientId, r._max.startTime]));
+    const nextApptMap = new Map(nextAppointments.map((r) => [r.patientId, r._min.startTime]));
+    const balanceMap = new Map(
+      invoiceBalances.map((r) => [r.patientId, r._sum.balanceMinor ?? 0]),
+    );
+
+    const mapped = patients.map((p) => ({
+      id: p.id,
+      patientNumber: p.patientNumber,
+      firstName: p.firstName,
+      lastName: p.lastName,
+      dateOfBirth: p.dateOfBirth,
+      phone: p.phone,
+      email: p.email,
+      city: p.city,
+      status: p.status,
+      preferredLanguage: p.preferredLanguage,
+      assignedDentist: p.assignedDentist,
+      lastVisitAt: lastVisitMap.get(p.id) ?? null,
+      nextAppointmentAt: nextApptMap.get(p.id) ?? null,
+      outstandingBalanceMinor: canSeeBilling ? (balanceMap.get(p.id) ?? 0) : null,
+    }));
 
     return NextResponse.json({
       patients: mapped,
