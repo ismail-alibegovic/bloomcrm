@@ -165,36 +165,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* Architectural Horizontal Header (Warm Neutral Surface) */}
-      <header className="no-print sticky top-0 z-30 border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-2.5 lg:px-7">
-          {/* Left: Mobile Drawer Trigger + Brand + Primary Navigation */}
+      {/* Floating Pill Header Matching Reference Composition on Warm Canvas */}
+      <header className="no-print sticky top-0 z-30 bg-canvas/95">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 pt-3.5 pb-2 lg:px-7">
+          {/* Left: Clover Brand + Floating White Pill Nav */}
           <div className="flex items-center gap-3.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label={t.topbar.openMenu}
-              className="lg:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-border bg-surface text-text-primary hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              className="lg:hidden flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-primary shadow-card hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               <Menu className="h-4 w-4" />
             </button>
 
             <Link
               href="/"
-              className="flex items-center gap-2.5 shrink-0 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              className="flex items-center gap-2.5 shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
-              <div className="flex h-9 w-9 items-center justify-center rounded-control border border-primary/20 bg-olive-soft">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface shadow-card">
                 <BrandCloverMark />
               </div>
-              <span className="font-display text-[17px] font-semibold tracking-tight text-text-primary">
+              <span className="font-display text-[18px] font-semibold tracking-tight text-text-primary">
                 {BRAND_CONFIG.productName}
               </span>
             </Link>
 
-            {/* Desktop Nav Strip */}
+            {/* Floating White Pill Container (Desktop) */}
             <nav
               aria-label="Primary"
-              className="max-lg:hidden lg:flex items-center gap-1 pl-2"
+              className="max-lg:hidden lg:flex items-center gap-1 rounded-full border border-border bg-surface p-1.5 shadow-card"
             >
               {primaryNav.map((item) => {
                 const active = isActivePath(item.href);
@@ -203,9 +203,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     key={item.href}
                     href={item.href}
                     className={cn(
-                      "rounded-control px-3 py-1.5 text-[13px] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+                      "rounded-full px-3.5 py-1.5 text-[13px] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
                       active
-                        ? "bg-olive-soft font-semibold text-text-primary"
+                        ? "bg-ink font-medium text-white"
                         : "font-medium text-text-secondary hover:bg-surface-elevated hover:text-text-primary",
                     )}
                   >
@@ -216,21 +216,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
 
-          {/* Right Group: Compact Search + Utilities */}
+          {/* Center-Right: Floating Pill Search + Circular Controls */}
           <div className="flex items-center gap-2 shrink-0">
             {can("patients:read") && (
               <div className="relative max-md:hidden md:block w-48 lg:w-52 xl:w-64 shrink-0">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={t.topbar.searchPlaceholder}
                   aria-label={t.topbar.searchPlaceholder}
-                  className="h-9 w-full rounded-control border border-border bg-canvas/70 pl-9 pr-3 text-xs text-text-primary placeholder:text-text-muted focus:border-primary focus:bg-surface focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="h-10 w-full rounded-full border border-border bg-surface pl-10 pr-4 text-xs text-text-primary shadow-card placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
                 {searchResults && (
-                  <div className="absolute left-0 right-0 mt-1.5 min-w-[280px] rounded-panel border border-border bg-surface p-2 shadow-dropdown z-50">
+                  <div className="absolute left-0 right-0 mt-2 min-w-[280px] rounded-panel border border-border bg-surface p-2 shadow-dropdown z-50">
                     {searchResults.patients.length === 0 && searchResults.appointments.length === 0 ? (
                       <p className="px-3 py-2 text-xs text-text-muted">{t.common.noData}</p>
                     ) : (
@@ -260,20 +260,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             )}
 
-            {/* Quick Create Menu */}
+            {/* Quick Create Circular Olive Button */}
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setQuickOpen(!quickOpen)}
                 title={t.topbar.quickCreate}
                 aria-label={t.topbar.quickCreate}
-                className="flex h-9 items-center justify-center gap-1.5 rounded-control bg-primary px-2.5 xl:px-3 text-xs font-medium text-white hover:bg-primary-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white shadow-card hover:bg-primary-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 <Plus className="h-4 w-4" />
-                <span className="max-xl:hidden xl:inline">{t.topbar.quickNew}</span>
               </button>
               {quickOpen && (
-                <div className="absolute right-0 mt-1.5 w-56 rounded-panel border border-border bg-surface p-1.5 shadow-dropdown z-50">
+                <div className="absolute right-0 mt-2 w-56 rounded-panel border border-border bg-surface p-1.5 shadow-dropdown z-50">
                   {can("appointments:write") && (
                     <Link
                       href="/calendar?new=1"
@@ -315,7 +314,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={() => void setLocale(locale === "bs" ? "en" : "bs")}
               title="Switch language (BS / EN)"
               aria-label={t.topbar.switchLanguage}
-              className="flex h-9 items-center justify-center rounded-control border border-border bg-surface px-2.5 text-xs font-semibold text-text-primary hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              className="flex h-10 items-center justify-center rounded-full border border-border bg-surface px-3.5 text-xs font-semibold text-text-primary shadow-card hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               {locale.toUpperCase()}
             </button>
@@ -327,15 +326,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={() => setNotifOpen(!notifOpen)}
                 aria-label={t.topbar.notifications}
                 title={t.topbar.notifications}
-                className="relative flex h-9 w-9 items-center justify-center rounded-control border border-border bg-surface text-text-secondary hover:bg-surface-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                className="relative flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface text-text-secondary shadow-card hover:bg-surface-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-oak" />
+                  <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-oak" />
                 )}
               </button>
               {notifOpen && (
-                <div className="absolute right-0 mt-1.5 w-72 rounded-panel border border-border bg-surface p-3 shadow-dropdown z-50">
+                <div className="absolute right-0 mt-2 w-72 rounded-panel border border-border bg-surface p-3 shadow-dropdown z-50">
                   <div className="flex items-center justify-between pb-2 border-b border-border">
                     <span className="text-xs font-semibold text-text-primary">
                       {t.topbar.notifications}
@@ -376,8 +375,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 title={t.nav.settings}
                 aria-label={t.nav.settings}
                 className={cn(
-                  "max-sm:hidden sm:flex h-9 w-9 items-center justify-center rounded-control border border-border bg-surface text-text-secondary hover:bg-surface-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
-                  isActivePath("/settings") && "border-primary/25 bg-olive-soft text-text-primary",
+                  "max-sm:hidden sm:flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface text-text-secondary shadow-card hover:bg-surface-elevated hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+                  isActivePath("/settings") && "border-ink bg-ink text-white hover:bg-ink hover:text-white",
                 )}
               >
                 <Settings className="h-4 w-4" />
@@ -390,7 +389,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
                 aria-label={user.fullName}
-                className="flex h-9 items-center gap-1.5 rounded-control border border-border bg-surface pl-1.5 pr-2 hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                className="flex h-10 items-center gap-1.5 rounded-full border border-border bg-surface p-1 pr-2.5 shadow-card hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 <Avatar name={user.fullName} size="sm" color="#65744D" />
                 <ChevronDown className="h-3.5 w-3.5 text-text-muted max-sm:hidden sm:inline" />

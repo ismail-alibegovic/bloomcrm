@@ -103,6 +103,18 @@ export function formatClinicWeekdayDate(
   return `${dayName}, ${formatClinicDate(input, locale, timeZone)}`;
 }
 
+export function formatClinicWeekdayMonth(
+  input: Date | string,
+  locale: AppLocale,
+  timeZone = DEFAULT_CLINIC_TIMEZONE,
+): string {
+  const z = toValidZonedDate(input, timeZone);
+  if (!z) return "—";
+  const dayName = locale === "bs" ? WEEKDAYS_BS[z.getDay()] : WEEKDAYS_EN[z.getDay()];
+  const monthName = locale === "bs" ? MONTHS_SHORT_BS[z.getMonth()] : MONTHS_SHORT_EN[z.getMonth()];
+  return `${dayName}, ${monthName}`;
+}
+
 export function formatClinicShortWeekday(
   dayIndex0To6: number,
   locale: AppLocale,

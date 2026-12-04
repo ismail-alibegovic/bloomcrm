@@ -118,6 +118,13 @@ export const enDictionary = {
     noCompletedVisits: "No completed visit",
     newPatients30dLabel: "New in 30d",
     ofTotalPatients: "total",
+    assistantTitle: "Dentora Assistant",
+    assistantComingSoon: "Coming soon",
+    assistantDescription: "Clinical assistant for voice notes and visit summaries is coming soon. Use the live shortcuts below for daily workflows.",
+    assistantShortcutCalendar: "Appointment Schedule",
+    assistantShortcutPatients: "Patient Directory",
+    assistantShortcutPlans: "Treatment Plans",
+    assistantPendingHint: "Pending items",
   },
   calendar: {
     title: "Appointment Calendar",

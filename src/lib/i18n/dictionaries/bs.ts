@@ -118,6 +118,13 @@ export const bsDictionary = {
     noCompletedVisits: "Bez završene posjete",
     newPatients30dLabel: "Novi u 30d",
     ofTotalPatients: "ukupno",
+    assistantTitle: "Dentora Asistent",
+    assistantComingSoon: "Asistent uskoro",
+    assistantDescription: "Klinički asistent za glasovne bilješke i sažetke je u pripremi. Koristite brze prečice ispod za dnevni rad.",
+    assistantShortcutCalendar: "Raspored termina",
+    assistantShortcutPatients: "Imenik pacijenata",
+    assistantShortcutPlans: "Planovi terapije",
+    assistantPendingHint: "Zadaci koji čekaju",
   },
   calendar: {
     title: "Raspored termina",
