@@ -14,11 +14,11 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 
 const DEMO_ACCOUNTS = [
-  { roleKey: "ownerOsmijeh", email: "emina.hadzic@osmijeh.demo" },
-  { roleKey: "dentistOsmijeh", email: "tarik.kovacevic@osmijeh.demo" },
-  { roleKey: "receptionistOsmijeh", email: "selma.mujic@osmijeh.demo" },
-  { roleKey: "accountantOsmijeh", email: "adnan.smajic@osmijeh.demo" },
-  { roleKey: "assistantOsmijeh", email: "amina.suljic@osmijeh.demo" },
+  { roleKey: "ownerBloomDent", email: "haris.efovic@bloomdent.ba" },
+  { roleKey: "dentistBloomDent", email: "tarik.kovacevic@bloomdent.ba" },
+  { roleKey: "receptionistBloomDent", email: "selma.mujic@bloomdent.ba" },
+  { roleKey: "accountantBloomDent", email: "adnan.smajic@bloomdent.ba" },
+  { roleKey: "assistantBloomDent", email: "amina.suljic@bloomdent.ba" },
   { roleKey: "ownerVrbas", email: "marko.petrovic@vrbas.demo" },
   { roleKey: "platformAdmin", email: "admin@dentora.demo" },
 ] as const;
@@ -121,7 +121,7 @@ export default function LoginPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="emina.hadzic@osmijeh.demo"
+                  placeholder="haris.efovic@bloomdent.ba"
                   className="pl-10 h-11 sm:h-10"
                 />
               </div>

@@ -19,7 +19,17 @@ export default function PrintTreatmentPlanPage() {
     estimatedTotalMinor: number;
     completedValueMinor: number;
     remainingValueMinor: number;
-    clinic: { name: string; address: string | null; city: string | null; phone: string | null; email: string | null; currency: string };
+    clinic: {
+      name: string;
+      address: string | null;
+      city: string | null;
+      phone: string | null;
+      email: string | null;
+      website: string | null;
+      documentHeader: string | null;
+      documentFooter: string | null;
+      currency: string;
+    };
     patient: { patientNumber: string; firstName: string; lastName: string; phone: string };
     responsibleDentist: { fullName: string };
     items: Array<{ id: string; procedureName: string; toothFdi: string | null; surfaces: string[]; stage: number; quantity: number; unitPriceMinor: number; discountMinor: number; totalMinor: number; status: string }>;
@@ -57,8 +67,20 @@ export default function PrintTreatmentPlanPage() {
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-border pb-4">
           <div>
             <h1 className="font-display text-xl font-bold">{plan.clinic.name}</h1>
-            <p className="text-xs text-text-muted">
-              {plan.clinic.address}, {plan.clinic.city} · {plan.clinic.phone}
+            {plan.clinic.documentHeader && (
+              <p className="mt-0.5 text-xs font-medium text-text-secondary">
+                {plan.clinic.documentHeader}
+              </p>
+            )}
+            <p className="mt-0.5 text-xs text-text-muted">
+              {[
+                [plan.clinic.address, plan.clinic.city].filter(Boolean).join(", "),
+                plan.clinic.phone,
+                plan.clinic.website,
+                plan.clinic.email,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
           </div>
           <div className="sm:text-right text-xs">
@@ -127,9 +149,12 @@ export default function PrintTreatmentPlanPage() {
           </div>
         </div>
 
-        <p className="rounded-control bg-surface-elevated p-3 text-[11px] text-text-muted">
-          {t.treatmentPlans.disclaimer}
-        </p>
+        <div className="rounded-control bg-surface-elevated p-3 text-[11px] text-text-muted space-y-1">
+          {plan.clinic.documentFooter && (
+            <p className="font-medium text-text-secondary">{plan.clinic.documentFooter}</p>
+          )}
+          <p>{t.treatmentPlans.disclaimer}</p>
+        </div>
       </div>
     </div>
   );

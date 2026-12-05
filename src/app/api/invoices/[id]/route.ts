@@ -13,7 +13,7 @@ export async function GET(
     const invoice = await prisma.invoice.findFirst({
       where: { id, clinicId: ctx.clinicId },
       include: {
-        clinic: { select: { name: true, address: true, city: true, phone: true, email: true, documentHeader: true, documentFooter: true } },
+        clinic: { select: { name: true, address: true, city: true, phone: true, email: true, website: true, documentHeader: true, documentFooter: true } },
         patient: { select: { id: true, patientNumber: true, firstName: true, lastName: true, phone: true, email: true, address: true, city: true } },
         items: { orderBy: { sortOrder: "asc" } },
         payments: {

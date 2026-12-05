@@ -68,11 +68,11 @@ describe("Dentora Integration, Workflows A-H & Security Isolation", () => {
     const health = await fetch(`${BASE_URL}/api/health`);
     expect(health.status).toBe(200);
 
-    ownerCookie = await loginAs("emina.hadzic@osmijeh.demo");
-    dentistCookie = await loginAs("tarik.kovacevic@osmijeh.demo");
-    receptionistCookie = await loginAs("selma.mujic@osmijeh.demo");
-    accountantCookie = await loginAs("adnan.smajic@osmijeh.demo");
-    assistantCookie = await loginAs("amina.suljic@osmijeh.demo");
+    ownerCookie = await loginAs("haris.efovic@bloomdent.ba");
+    dentistCookie = await loginAs("tarik.kovacevic@bloomdent.ba");
+    receptionistCookie = await loginAs("selma.mujic@bloomdent.ba");
+    accountantCookie = await loginAs("adnan.smajic@bloomdent.ba");
+    assistantCookie = await loginAs("amina.suljic@bloomdent.ba");
     clinic2Cookie = await loginAs("marko.petrovic@vrbas.demo");
     platformAdminCookie = await loginAs("admin@dentora.demo");
 
@@ -382,7 +382,7 @@ describe("Dentora Integration, Workflows A-H & Security Isolation", () => {
     expect((await api(`/api/documents/${clinic1DocId}/download`, clinic2Cookie)).status).toBe(404);
 
     // Verify Clinic 2 cannot switch to Clinic 1
-    const clinic1 = await prisma.clinic.findUnique({ where: { slug: "osmijeh-sarajevo" } });
+    const clinic1 = await prisma.clinic.findUnique({ where: { slug: "bloomdent-sarajevo" } });
     const switchAttempt = await api("/api/auth/switch-clinic", clinic2Cookie, {
       method: "POST",
       body: JSON.stringify({ clinicId: clinic1!.id }),

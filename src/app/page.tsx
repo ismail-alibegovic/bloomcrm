@@ -310,7 +310,11 @@ export default function DashboardPage() {
   const todayDate = new Date();
   const clinicTz = data?.clinicTimezone || user?.clinicTimezone || "Europe/Sarajevo";
   const currency = user?.clinicCurrency || "BAM";
-  const firstNameShort = user?.fullName?.split(" ").slice(0, 2).join(" ") || "";
+  const nameTokens = (user?.fullName ?? "").trim().split(/\s+/).filter(Boolean);
+  const firstNameShort =
+    nameTokens.length >= 3 && /^dr\.?$/i.test(nameTokens[0]) && /^(stom|med|dent)\.?$/i.test(nameTokens[1])
+      ? `Dr. ${nameTokens[2]}`
+      : nameTokens.slice(0, 2).join(" ");
 
   const rawTrend = data?.analytics.revenueTrend ?? [];
   const maxRevenue = Math.max(1, ...rawTrend.map((r) => Math.round(r.revenueMinor / 100)));

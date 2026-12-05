@@ -139,6 +139,7 @@ model Clinic {
   city            String?
   phone           String?
   email           String?
+  website         String?
   timezone        String       @default("Europe/Sarajevo")
   currency        String       @default("BAM")
   defaultLocale   String       @default("bs")

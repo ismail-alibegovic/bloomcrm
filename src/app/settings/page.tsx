@@ -22,6 +22,9 @@ interface ClinicSettingsResponse {
     city: string | null;
     phone: string | null;
     email: string | null;
+    website: string | null;
+    documentHeader: string | null;
+    documentFooter: string | null;
     timezone: string;
     currency: string;
     defaultLocale: string;
@@ -53,6 +56,9 @@ export default function SettingsPage() {
     city: "",
     phone: "",
     email: "",
+    website: "",
+    documentHeader: "",
+    documentFooter: "",
     timezone: "Europe/Sarajevo",
     currency: "BAM",
     defaultLocale: "bs",
@@ -82,6 +88,9 @@ export default function SettingsPage() {
         city: d.clinic.city || "",
         phone: d.clinic.phone || "",
         email: d.clinic.email || "",
+        website: d.clinic.website || "",
+        documentHeader: d.clinic.documentHeader || "",
+        documentFooter: d.clinic.documentFooter || "",
         timezone: d.clinic.timezone,
         currency: d.clinic.currency,
         defaultLocale: d.clinic.defaultLocale,
@@ -183,31 +192,84 @@ export default function SettingsPage() {
                     />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <Input
-                      disabled={!can("settings:manage")}
-                      value={clinicForm.address}
-                      onChange={(e) => setClinicForm({ ...clinicForm, address: e.target.value })}
-                      placeholder={t.patients.address}
-                    />
-                    <Input
-                      disabled={!can("settings:manage")}
-                      value={clinicForm.city}
-                      onChange={(e) => setClinicForm({ ...clinicForm, city: e.target.value })}
-                      placeholder={t.patients.city}
-                    />
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-text-secondary">
+                        {t.patients.address}
+                      </label>
+                      <Input
+                        disabled={!can("settings:manage")}
+                        value={clinicForm.address}
+                        onChange={(e) => setClinicForm({ ...clinicForm, address: e.target.value })}
+                        placeholder={t.patients.address}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-text-secondary">
+                        {t.patients.city}
+                      </label>
+                      <Input
+                        disabled={!can("settings:manage")}
+                        value={clinicForm.city}
+                        onChange={(e) => setClinicForm({ ...clinicForm, city: e.target.value })}
+                        placeholder={t.patients.city}
+                      />
+                    </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-text-secondary">
+                        {t.patients.phone}
+                      </label>
+                      <Input
+                        disabled={!can("settings:manage")}
+                        value={clinicForm.phone}
+                        onChange={(e) => setClinicForm({ ...clinicForm, phone: e.target.value })}
+                        placeholder={t.patients.phone}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-text-secondary">
+                        {t.patients.email}
+                      </label>
+                      <Input
+                        disabled={!can("settings:manage")}
+                        value={clinicForm.email}
+                        onChange={(e) => setClinicForm({ ...clinicForm, email: e.target.value })}
+                        placeholder={t.patients.email}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-text-secondary">
+                      {t.settings.website}
+                    </label>
                     <Input
                       disabled={!can("settings:manage")}
-                      value={clinicForm.phone}
-                      onChange={(e) => setClinicForm({ ...clinicForm, phone: e.target.value })}
-                      placeholder={t.patients.phone}
+                      value={clinicForm.website}
+                      onChange={(e) => setClinicForm({ ...clinicForm, website: e.target.value })}
+                      placeholder={t.settings.websitePlaceholder}
                     />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-text-secondary">
+                      {t.settings.documentHeader}
+                    </label>
                     <Input
                       disabled={!can("settings:manage")}
-                      value={clinicForm.email}
-                      onChange={(e) => setClinicForm({ ...clinicForm, email: e.target.value })}
-                      placeholder={t.patients.email}
+                      value={clinicForm.documentHeader}
+                      onChange={(e) => setClinicForm({ ...clinicForm, documentHeader: e.target.value })}
+                      placeholder={t.settings.documentHeader}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-text-secondary">
+                      {t.settings.documentFooter}
+                    </label>
+                    <Input
+                      disabled={!can("settings:manage")}
+                      value={clinicForm.documentFooter}
+                      onChange={(e) => setClinicForm({ ...clinicForm, documentFooter: e.target.value })}
+                      placeholder={t.settings.documentFooter}
                     />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

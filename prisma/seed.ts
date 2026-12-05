@@ -68,9 +68,9 @@ function makeUtcDateAtSarajevoTime(dayOffset: number, hour: number, minute: numb
 }
 
 async function main() {
-  const existing = await prisma.clinic.findUnique({ where: { slug: "osmijeh-sarajevo" } });
+  const existing = await prisma.clinic.findUnique({ where: { slug: "bloomdent-sarajevo" } });
   if (existing) {
-    console.log("Seed data already exists (osmijeh-sarajevo). Skipping duplicate seed.");
+    console.log("Seed data already exists (bloomdent-sarajevo). Skipping duplicate seed.");
     return;
   }
 
@@ -88,20 +88,21 @@ async function main() {
     },
   });
 
-  // ── 2. Clinic 1: Stomatološka ordinacija Osmijeh (Sarajevo) ──────────
+  // ── 2. Clinic 1: BloomDent clinic (Sarajevo) ──────────────────────────
   const clinic1 = await prisma.clinic.create({
     data: {
-      name: "Stomatološka ordinacija Osmijeh",
-      slug: "osmijeh-sarajevo",
-      address: "Zmaja od Bosne 44",
-      city: "Sarajevo",
-      phone: "+387 33 555 120",
-      email: "info@osmijeh.demo",
+      name: "BloomDent clinic",
+      slug: "bloomdent-sarajevo",
+      address: "Kralja Tvrtka br.13",
+      city: "Sarajevo 71000, BiH",
+      phone: "+387 61 146 148",
+      email: "info@bloomdent.ba",
+      website: "www.bloomdent.ba",
       timezone: "Europe/Sarajevo",
       currency: "BAM",
       defaultLocale: "bs",
-      documentHeader: "Stomatološka ordinacija Osmijeh · Zmaja od Bosne 44, Sarajevo",
-      documentFooter: "Informativni dokument / predračun. Konačni plan zavisi od kliničkog nalaza.",
+      documentHeader: "Specijalistička stomatološka ordinacija BloomDent clinic · dr. stom. Haris Efović",
+      documentFooter: "Specijalistička stomatološka ordinacija BloomDent clinic · Kralja Tvrtka br.13, Sarajevo 71000 BiH · +387 61 146 148 · www.bloomdent.ba",
       status: "ACTIVE",
       subscription: {
         create: {
@@ -117,9 +118,9 @@ async function main() {
   const location1 = await prisma.clinicLocation.create({
     data: {
       clinicId: clinic1.id,
-      name: "Centrala — Novo Sarajevo",
-      address: "Zmaja od Bosne 44",
-      phone: "+387 33 555 120",
+      name: "BloomDent clinic — Centar",
+      address: "Kralja Tvrtka br.13",
+      phone: "+387 61 146 148",
       isPrimary: true,
     },
   });
@@ -153,15 +154,15 @@ async function main() {
     color: string;
     isBookable: boolean;
   }> = [
-    { email: "emina.hadzic@osmijeh.demo", fullName: "Dr. Emina Hadžić", role: "OWNER", title: "Dr. med. dent.", specialty: "Restaurativna stomatologija i endodoncija", color: "#1570EF", isBookable: true },
-    { email: "tarik.kovacevic@osmijeh.demo", fullName: "Dr. Tarik Kovačević", role: "DENTIST", title: "Spec. oralne hirurgije", specialty: "Oralna hirurgija i implantologija", color: "#0D9488", isBookable: true },
-    { email: "lejla.begic@osmijeh.demo", fullName: "Dr. Lejla Begić", role: "DENTIST", title: "Spec. ortodoncije", specialty: "Ortodoncija i estetska stomatologija", color: "#7C3AED", isBookable: true },
-    { email: "amar.delic@osmijeh.demo", fullName: "Dr. Amar Delić", role: "DENTIST", title: "Dr. med. dent.", specialty: "Protetika i parodontologija", color: "#D97706", isBookable: true },
-    { email: "amina.suljic@osmijeh.demo", fullName: "Amina Suljić", role: "ASSISTANT", title: "Stomatološka sestra", specialty: "Asistencija i sterilizacija", color: "#64748B", isBookable: false },
-    { email: "nejra.hodzic@osmijeh.demo", fullName: "Nejra Hodžić", role: "ASSISTANT", title: "Stomatološka asistentica", specialty: "RTG i asistencija", color: "#64748B", isBookable: false },
-    { email: "selma.mujic@osmijeh.demo", fullName: "Selma Mujić", role: "RECEPTIONIST", title: "Koordinator recepcije", specialty: "Prijem pacijenata", color: "#EC4899", isBookable: false },
-    { email: "hana.basic@osmijeh.demo", fullName: "Hana Bašić", role: "RECEPTIONIST", title: "Recepcionist", specialty: "Zakazivanje termina", color: "#EC4899", isBookable: false },
-    { email: "adnan.smajic@osmijeh.demo", fullName: "Adnan Smajić", role: "ACCOUNTANT", title: "Finansijski saradnik", specialty: "Fakturisanje i izvještaji", color: "#475569", isBookable: false },
+    { email: "haris.efovic@bloomdent.ba", fullName: "dr. stom. Haris Efović", role: "OWNER", title: "dr. stom.", specialty: "Specijalistička stomatologija", color: "#65744D", isBookable: true },
+    { email: "tarik.kovacevic@bloomdent.ba", fullName: "Dr. Tarik Kovačević", role: "DENTIST", title: "Spec. oralne hirurgije", specialty: "Oralna hirurgija i implantologija", color: "#0D9488", isBookable: true },
+    { email: "lejla.begic@bloomdent.ba", fullName: "Dr. Lejla Begić", role: "DENTIST", title: "Spec. ortodoncije", specialty: "Ortodoncija i estetska stomatologija", color: "#7C3AED", isBookable: true },
+    { email: "amar.delic@bloomdent.ba", fullName: "Dr. Amar Delić", role: "DENTIST", title: "Dr. med. dent.", specialty: "Protetika i parodontologija", color: "#D97706", isBookable: true },
+    { email: "amina.suljic@bloomdent.ba", fullName: "Amina Suljić", role: "ASSISTANT", title: "Stomatološka sestra", specialty: "Asistencija i sterilizacija", color: "#64748B", isBookable: false },
+    { email: "nejra.hodzic@bloomdent.ba", fullName: "Nejra Hodžić", role: "ASSISTANT", title: "Stomatološka asistentica", specialty: "RTG i asistencija", color: "#64748B", isBookable: false },
+    { email: "selma.mujic@bloomdent.ba", fullName: "Selma Mujić", role: "RECEPTIONIST", title: "Koordinator recepcije", specialty: "Prijem pacijenata", color: "#EC4899", isBookable: false },
+    { email: "hana.basic@bloomdent.ba", fullName: "Hana Bašić", role: "RECEPTIONIST", title: "Recepcionist", specialty: "Zakazivanje termina", color: "#EC4899", isBookable: false },
+    { email: "adnan.smajic@bloomdent.ba", fullName: "Adnan Smajić", role: "ACCOUNTANT", title: "Finansijski saradnik", specialty: "Fakturisanje i izvještaji", color: "#475569", isBookable: false },
   ];
 
   const createdStaff: Array<{ userId: string; role: ClinicRole; fullName: string }> = [];

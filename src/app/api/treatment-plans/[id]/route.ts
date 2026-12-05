@@ -20,7 +20,7 @@ export async function GET(
     const plan = await prisma.treatmentPlan.findFirst({
       where: { id, clinicId: ctx.clinicId },
       include: {
-        clinic: { select: { name: true, address: true, city: true, phone: true, email: true, currency: true, documentHeader: true, documentFooter: true } },
+        clinic: { select: { name: true, address: true, city: true, phone: true, email: true, website: true, currency: true, documentHeader: true, documentFooter: true } },
         patient: { select: { id: true, patientNumber: true, firstName: true, lastName: true, dateOfBirth: true, phone: true, email: true } },
         responsibleDentist: { select: { id: true, fullName: true } },
         items: { orderBy: [{ stage: "asc" }, { sortOrder: "asc" }] },

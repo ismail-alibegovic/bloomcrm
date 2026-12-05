@@ -14,14 +14,14 @@ test.describe("Dentora E2E Workflows & Visual QA", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "01-login-1440.png"), fullPage: true });
 
-    // Quick-fill Dr. Emina Hadžić and submit
-    await page.getByRole("button", { name: /Dr\. Emina Hadžić/i }).click();
+    // Quick-fill dr. stom. Haris Efović and submit
+    await page.getByRole("button", { name: /Haris Efović/i }).click();
     await page.getByRole("button", { type: "submit" } as never).click().catch(async () => {
       await page.locator('button[type="submit"]').click();
     });
 
     await page.waitForURL("**/");
-    await expect(page.getByText("Stomatološka ordinacija Osmijeh").first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText("BloomDent clinic").first()).toBeVisible({ timeout: 15000 });
     await expect(page.locator("canvas, svg.recharts-surface").first()).toBeVisible({ timeout: 15000 });
     const dashBodyText = await page.locator("body").innerText();
     expect(dashBodyText).not.toMatch(/\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/);
