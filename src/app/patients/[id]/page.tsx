@@ -26,6 +26,7 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useI18n } from "@/lib/i18n/I18nProvider";
+import { translateApiError } from "@/lib/i18n/api-errors";
 import { formatMoneyMinor, parseMajorToMinor } from "@/lib/money";
 import { formatClinicDate, formatClinicDateTime } from "@/lib/i18n/format";
 import { calculateAge, cn } from "@/lib/utils";
@@ -255,7 +256,7 @@ export default function PatientProfilePage() {
 
   // Treatment plan / item modals
   const [planModalOpen, setPlanModalOpen] = useState(false);
-  const [planName, setPlanName] = useState("Plan terapije");
+  const [planName, setPlanName] = useState(() => t.treatmentPlans.defaultPlanName);
   const [itemModalPlanId, setItemModalPlanId] = useState<string | null>(null);
   const [itemForm, setItemForm] = useState({
     serviceId: "",
@@ -403,7 +404,8 @@ export default function PatientProfilePage() {
         }),
       });
       if (!res.ok) {
-        toast.error(t.common.errorLoad);
+        const d = await res.json().catch(() => null);
+        toast.error(translateApiError(d?.error, t));
         return;
       }
       toast.success(t.medicalHistory.save);
@@ -428,7 +430,8 @@ export default function PatientProfilePage() {
       }),
     });
     if (!res.ok) {
-      toast.error(t.common.errorLoad);
+      const d = await res.json().catch(() => null);
+      toast.error(translateApiError(d?.error, t));
       return;
     }
     toast.success(t.odontogram.saveRevision);
@@ -447,7 +450,7 @@ export default function PatientProfilePage() {
     });
     if (!res.ok) {
       const d = await res.json();
-      toast.error(d.error || t.common.errorLoad);
+      toast.error(translateApiError(d.error, t));
       return;
     }
     toast.success(status === "FINALIZED" ? t.clinicalNotes.finalize : t.clinicalNotes.saveDraft);
@@ -471,7 +474,7 @@ export default function PatientProfilePage() {
       void loadPatient();
     } else {
       const d = await res.json();
-      toast.error(d.error || t.common.errorLoad);
+      toast.error(translateApiError(d.error, t));
     }
   };
 
@@ -491,7 +494,7 @@ export default function PatientProfilePage() {
       void loadPatient();
     } else {
       const d = await res.json();
-      toast.error(d.error || t.common.errorLoad);
+      toast.error(translateApiError(d.error, t));
     }
   };
 
@@ -510,14 +513,15 @@ export default function PatientProfilePage() {
       setPlanModalOpen(false);
       void loadPatient();
     } else {
-      toast.error(t.common.errorLoad);
+      const d = await res.json().catch(() => null);
+      toast.error(translateApiError(d?.error, t));
     }
   };
 
   const handleAddTreatmentItem = async (e: React.FormEvent) => {
     e.preventDefault();
     let targetPlanId = itemModalPlanId;
-    if (!targetPlanId) {
+    if (!targetPlanId || targetPlanId === "NEW") {
       // Create a plan automatically if none exists when triggered from Odontogram
       const existingPlan = patient?.treatmentPlans?.[0];
       if (existingPlan) {
@@ -526,7 +530,7 @@ export default function PatientProfilePage() {
         const planRes = await fetch("/api/treatment-plans", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ patientId, name: "Plan terapije #1" }),
+          body: JSON.stringify({ patientId, name: `${t.treatmentPlans.defaultPlanName} #1` }),
         });
         if (!planRes.ok) return;
         const planData = await planRes.json();
@@ -557,7 +561,8 @@ export default function PatientProfilePage() {
       setActiveTab("plans");
       void loadPatient();
     } else {
-      toast.error(t.common.errorLoad);
+      const d = await res.json().catch(() => null);
+      toast.error(translateApiError(d?.error, t));
     }
   };
 
@@ -588,7 +593,7 @@ export default function PatientProfilePage() {
     });
     const d = await res.json();
     if (!res.ok) {
-      toast.error(d.error || t.calendar.conflictWarning);
+      toast.error(translateApiError(d.error, t, t.calendar.conflictWarning));
       return;
     }
     toast.success(t.treatmentPlans.scheduleItem);
@@ -609,7 +614,7 @@ export default function PatientProfilePage() {
     const res = await fetch("/api/documents", { method: "POST", body: fd });
     const d = await res.json();
     if (!res.ok) {
-      toast.error(d.error || t.common.errorLoad);
+      toast.error(translateApiError(d.error, t));
       return;
     }
     toast.success(t.documents.uploadDocument);
@@ -642,7 +647,8 @@ export default function PatientProfilePage() {
       setInvDesc("");
       void loadPatient();
     } else {
-      toast.error(t.common.errorLoad);
+      const d = await res.json().catch(() => null);
+      toast.error(translateApiError(d?.error, t));
     }
   };
 
@@ -660,7 +666,7 @@ export default function PatientProfilePage() {
     });
     const d = await res.json();
     if (!res.ok) {
-      toast.error(d.error || t.common.errorLoad);
+      toast.error(translateApiError(d.error, t));
       return;
     }
     toast.success(t.billing.recordPayment);
@@ -680,11 +686,13 @@ export default function PatientProfilePage() {
       setEditOpen(false);
       void loadPatient();
     } else {
-      toast.error(t.common.errorLoad);
+      const d = await res.json().catch(() => null);
+      toast.error(translateApiError(d?.error, t));
     }
   };
 
   const currency = user?.clinicCurrency || "BAM";
+  const clinicTz = user?.clinicTimezone || "Europe/Sarajevo";
   const age = calculateAge(patient?.dateOfBirth);
 
   const visibleTabs: Array<{ id: TabId; label: string; allowed: boolean }> = [
@@ -785,7 +793,7 @@ export default function PatientProfilePage() {
               </div>
 
               {/* Navigation Tabs */}
-              <div className="mt-5 flex gap-1 overflow-x-auto border-t border-border pt-3">
+              <div className="mt-5 flex gap-1 overflow-x-auto border-t border-border pt-3 pb-0.5">
                 {visibleTabs
                   .filter((tb) => tb.allowed)
                   .map((tb) => (
@@ -794,7 +802,7 @@ export default function PatientProfilePage() {
                       type="button"
                       onClick={() => setActiveTab(tb.id)}
                       className={cn(
-                        "rounded-control px-3.5 py-1.5 text-xs whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+                        "min-h-[44px] sm:min-h-0 rounded-control px-3.5 py-2 sm:py-1.5 text-xs whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
                         activeTab === tb.id
                           ? "bg-olive-soft font-semibold text-text-primary"
                           : "font-medium text-text-secondary hover:bg-surface-elevated hover:text-text-primary",
@@ -817,7 +825,7 @@ export default function PatientProfilePage() {
                     <div className="flex justify-between">
                       <span className="text-text-muted">{t.patients.dob}</span>
                       <span className="font-medium tabular-nums">
-                        {formatClinicDate(patient.dateOfBirth, locale)}
+                        {formatClinicDate(patient.dateOfBirth, locale, clinicTz)}
                       </span>
                     </div>
                     <div className="flex justify-between">
@@ -860,7 +868,7 @@ export default function PatientProfilePage() {
                           <div key={a.id} className="flex items-center justify-between py-2.5 text-xs">
                             <div>
                               <p className="font-semibold text-text-primary">
-                                {format(new Date(a.startTime), "dd.MM.yyyy HH:mm")} ·{" "}
+                                {formatClinicDateTime(a.startTime, locale, clinicTz)} ·{" "}
                                 {locale === "bs" ? a.service?.nameBs : a.service?.nameEn}
                               </p>
                               <p className="text-text-muted">
@@ -887,15 +895,15 @@ export default function PatientProfilePage() {
             {/* Tab 2: Medical History */}
             {activeTab === "medical" && (
               <Card>
-                <CardHeader>
-                  <div>
+                <CardHeader className="flex-wrap gap-2">
+                  <div className="min-w-0">
                     <CardTitle>{t.medicalHistory.title}</CardTitle>
                     <p className="mt-0.5 text-xs text-text-muted">{t.medicalHistory.subtitle}</p>
                   </div>
                   {patient.medicalHistory?.updatedBy && (
-                    <Badge tone="neutral">
+                    <Badge tone="neutral" className="max-w-full whitespace-normal sm:whitespace-nowrap text-left">
                       {t.medicalHistory.lastUpdatedBy}: {patient.medicalHistory.updatedBy.fullName} (
-                      {format(new Date(patient.medicalHistory.updatedAt), "dd.MM.yyyy HH:mm")})
+                      {formatClinicDateTime(patient.medicalHistory.updatedAt, locale, clinicTz)})
                     </Badge>
                   )}
                 </CardHeader>
@@ -923,7 +931,7 @@ export default function PatientProfilePage() {
                             onChange={(e) =>
                               setMhForm({ ...mhForm, allergiesText: e.target.value })
                             }
-                            placeholder="Penicilin, Lateks..."
+                            placeholder={t.medicalHistory.allergiesPlaceholder}
                             disabled={!can("medical_history:write")}
                           />
                         )}
@@ -950,7 +958,7 @@ export default function PatientProfilePage() {
                             onChange={(e) =>
                               setMhForm({ ...mhForm, medicationsText: e.target.value })
                             }
-                            placeholder="Metformin, Warfarin..."
+                            placeholder={t.medicalHistory.medicationsPlaceholder}
                             disabled={!can("medical_history:write")}
                           />
                         )}
@@ -977,7 +985,7 @@ export default function PatientProfilePage() {
                             onChange={(e) =>
                               setMhForm({ ...mhForm, chronicConditionsText: e.target.value })
                             }
-                            placeholder="Hipertenzija, Dijabetes..."
+                            placeholder={t.medicalHistory.chronicPlaceholder}
                             disabled={!can("medical_history:write")}
                           />
                         )}
@@ -1029,9 +1037,9 @@ export default function PatientProfilePage() {
                           disabled={!can("medical_history:write")}
                         >
                           <option value="not_assessed">{t.medicalHistory.notAssessed}</option>
-                          <option value="never">Never / Nikad</option>
-                          <option value="former">Former / Bivši</option>
-                          <option value="current">Current / Aktivni</option>
+                          <option value="never">{t.medicalHistory.smokingOptions.never}</option>
+                          <option value="former">{t.medicalHistory.smokingOptions.former}</option>
+                          <option value="current">{t.medicalHistory.smokingOptions.current}</option>
                         </Select>
                       </div>
                       <div>
@@ -1046,9 +1054,9 @@ export default function PatientProfilePage() {
                           disabled={!can("medical_history:write")}
                         >
                           <option value="not_assessed">{t.medicalHistory.notAssessed}</option>
-                          <option value="not_applicable">N/A</option>
-                          <option value="not_pregnant">No / Ne</option>
-                          <option value="pregnant">Yes / Da</option>
+                          <option value="not_applicable">{t.medicalHistory.pregnancyOptions.not_applicable}</option>
+                          <option value="not_pregnant">{t.medicalHistory.pregnancyOptions.not_pregnant}</option>
+                          <option value="pregnant">{t.medicalHistory.pregnancyOptions.pregnant}</option>
                         </Select>
                       </div>
                     </div>
@@ -1090,7 +1098,7 @@ export default function PatientProfilePage() {
                           onChange={(e) =>
                             setMhForm({ ...mhForm, clinicalAlertBanner: e.target.value })
                           }
-                          placeholder="e.g. Alergija: Penicilin"
+                          placeholder={t.medicalHistory.alertPlaceholder}
                           disabled={!can("medical_history:write")}
                         />
                       </div>
@@ -1158,8 +1166,8 @@ export default function PatientProfilePage() {
             {/* Tab 4: Clinical History */}
             {activeTab === "clinical" && (
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
                     <h2 className="font-display text-base font-semibold text-text-primary">
                       {t.clinicalNotes.title}
                     </h2>
@@ -1190,7 +1198,7 @@ export default function PatientProfilePage() {
                               }
                             />
                             <span className="text-xs font-semibold tabular-nums text-text-primary">
-                              {formatClinicDateTime(note.visitDate, locale)}
+                              {formatClinicDateTime(note.visitDate, locale, clinicTz)}
                             </span>
                             <span className="text-xs text-text-muted">· {note.author.fullName}</span>
                           </div>
@@ -1258,7 +1266,7 @@ export default function PatientProfilePage() {
                             {note.amendments.map((am) => (
                               <div key={am.id}>
                                 <p className="font-semibold text-text-primary">
-                                  Amendment ({format(new Date(am.createdAt), "dd.MM.yyyy HH:mm")} ·{" "}
+                                  {t.clinicalNotes.amendmentBadge} ({formatClinicDateTime(am.createdAt, locale, clinicTz)} ·{" "}
                                   {am.author.fullName}): {am.reason}
                                 </p>
                                 <p className="text-text-secondary">{am.amendmentText}</p>
@@ -1276,12 +1284,18 @@ export default function PatientProfilePage() {
             {/* Tab 5: Treatment Plans */}
             {activeTab === "plans" && (
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="font-display text-base font-semibold text-text-primary">
                     {t.treatmentPlans.title}
                   </h2>
                   {can("treatment_plans:write") && (
-                    <Button size="sm" onClick={() => setPlanModalOpen(true)}>
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        setPlanName(t.treatmentPlans.defaultPlanName);
+                        setPlanModalOpen(true);
+                      }}
+                    >
                       <Plus className="h-4 w-4" />
                       {t.treatmentPlans.createPlan}
                     </Button>
@@ -1294,8 +1308,8 @@ export default function PatientProfilePage() {
                   <div className="space-y-4">
                     {(patient.treatmentPlans || []).map((plan) => (
                       <Card key={plan.id}>
-                        <CardHeader>
-                          <div className="flex items-center gap-2.5">
+                        <CardHeader className="flex-wrap gap-2">
+                          <div className="flex flex-wrap items-center gap-2.5">
                             <CardTitle>{plan.name}</CardTitle>
                             <StatusBadge
                               status={plan.status}
@@ -1306,7 +1320,7 @@ export default function PatientProfilePage() {
                               }
                             />
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <Link href={`/patients/${patient.id}/treatment-plans/${plan.id}/print`}>
                               <Button size="sm" variant="secondary">
                                 <Printer className="h-3.5 w-3.5" />
@@ -1344,7 +1358,7 @@ export default function PatientProfilePage() {
                           </div>
                         </CardHeader>
                         <CardContent className="space-y-3">
-                          <div className="grid grid-cols-3 gap-3 rounded-panel bg-surface-elevated p-3 text-xs">
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-panel bg-surface-elevated p-3 text-xs">
                             <div>
                               <span className="text-text-muted">{t.treatmentPlans.estimatedTotal}</span>
                               <p className="font-bold tabular-nums text-text-primary">
@@ -1365,7 +1379,62 @@ export default function PatientProfilePage() {
                             </div>
                           </div>
 
-                          <div className="overflow-x-auto">
+                          {/* Mobile Plan Items (< md) */}
+                          <div className="md:hidden space-y-2">
+                            {plan.items.map((item) => (
+                              <div key={item.id} className="rounded-panel border border-border p-3 space-y-2 text-xs">
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <p className="font-semibold text-text-primary">{item.procedureName}</p>
+                                    <p className="text-text-muted tabular-nums">
+                                      {t.treatmentPlans.tooth}: {item.toothFdi || "—"}
+                                      {item.surfaces.length > 0 ? ` (${item.surfaces.join("")})` : ""}
+                                    </p>
+                                  </div>
+                                  <StatusBadge
+                                    status={item.status}
+                                    label={
+                                      t.treatmentPlans.statuses[
+                                        item.status as keyof typeof t.treatmentPlans.statuses
+                                      ] || item.status
+                                    }
+                                  />
+                                </div>
+                                <div className="flex items-center justify-between gap-2 pt-1">
+                                  <span className="font-bold tabular-nums">
+                                    {formatMoneyMinor(item.totalMinor, currency, locale)}
+                                  </span>
+                                  <div className="flex items-center gap-1.5">
+                                    {can("appointments:write") && item.status !== "COMPLETED" && (
+                                      <Button
+                                        size="sm"
+                                        variant="subtle"
+                                        onClick={() => setScheduleItemId(item.id)}
+                                      >
+                                        <Calendar className="h-3.5 w-3.5" />
+                                        {t.treatmentPlans.scheduleItem}
+                                      </Button>
+                                    )}
+                                    {can("treatment_plans:write") && item.status !== "COMPLETED" && (
+                                      <Button
+                                        size="sm"
+                                        variant="secondary"
+                                        aria-label={t.treatmentPlans.markCompleted}
+                                        title={t.treatmentPlans.markCompleted}
+                                        onClick={() =>
+                                          void handleUpdateTreatmentItemStatus(item.id, "COMPLETED")
+                                        }
+                                      >
+                                        <CheckCircle2 className="h-3.5 w-3.5" />
+                                      </Button>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+
+                          <div className="max-md:hidden md:block overflow-x-auto">
                             <table className="w-full text-left text-xs">
                               <thead className="border-b border-border text-[11px] text-text-muted">
                                 <tr>
@@ -1412,6 +1481,8 @@ export default function PatientProfilePage() {
                                         <Button
                                           size="sm"
                                           variant="secondary"
+                                          aria-label={t.treatmentPlans.markCompleted}
+                                          title={t.treatmentPlans.markCompleted}
                                           onClick={() =>
                                             void handleUpdateTreatmentItemStatus(item.id, "COMPLETED")
                                           }
@@ -1453,7 +1524,7 @@ export default function PatientProfilePage() {
                       <div key={a.id} className="flex items-center justify-between py-3 text-xs">
                         <div>
                           <p className="font-semibold tabular-nums">
-                            {formatClinicDateTime(a.startTime, locale)} ({a.durationMinutes} min)
+                            {formatClinicDateTime(a.startTime, locale, clinicTz)} ({a.durationMinutes} min)
                           </p>
                           <p className="text-text-muted">
                             {locale === "bs" ? a.service?.nameBs : a.service?.nameEn} ·{" "}
@@ -1478,8 +1549,8 @@ export default function PatientProfilePage() {
             {/* Tab 7: Documents */}
             {activeTab === "documents" && (
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
                     <h2 className="font-display text-base font-semibold text-text-primary">
                       {t.documents.title}
                     </h2>
@@ -1511,9 +1582,9 @@ export default function PatientProfilePage() {
                         </div>
                         <p className="font-semibold text-sm text-text-primary">{doc.title}</p>
                         <p className="text-[11px] tabular-nums text-text-muted">
-                          {formatClinicDate(doc.createdAt, locale)} · {doc.uploadedBy.fullName}
+                          {formatClinicDate(doc.createdAt, locale, clinicTz)} · {doc.uploadedBy.fullName}
                         </p>
-                        <div className="flex items-center gap-2 pt-1">
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
                           <Button
                             size="sm"
                             variant="secondary"
@@ -1534,6 +1605,8 @@ export default function PatientProfilePage() {
                             <Button
                               size="sm"
                               variant="ghost"
+                              aria-label={t.documents.deleteDocument}
+                              title={t.documents.deleteDocument}
                               onClick={async () => {
                                 await fetch(`/api/documents/${doc.id}`, { method: "DELETE" });
                                 void loadPatient();
@@ -1553,8 +1626,8 @@ export default function PatientProfilePage() {
             {/* Tab 8: Billing */}
             {activeTab === "billing" && (
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
                     <h2 className="font-display text-base font-semibold text-text-primary">
                       {t.billing.title}
                     </h2>
@@ -1586,10 +1659,10 @@ export default function PatientProfilePage() {
                               }
                             />
                             <span className="text-xs tabular-nums text-text-muted">
-                              {formatClinicDate(inv.issuedAt, locale)}
+                              {formatClinicDate(inv.issuedAt, locale, clinicTz)}
                             </span>
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <Link href={`/patients/${patient.id}/invoices/${inv.id}/print`}>
                               <Button size="sm" variant="secondary">
                                 <Printer className="h-3.5 w-3.5" />
@@ -1612,7 +1685,7 @@ export default function PatientProfilePage() {
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-3 rounded-control bg-surface-elevated p-2.5 text-xs">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-control bg-surface-elevated p-2.5 text-xs">
                           <div>
                             <span className="text-text-muted">{t.billing.totalAmount}</span>
                             <p className="font-bold tabular-nums">
@@ -1645,29 +1718,49 @@ export default function PatientProfilePage() {
       {/* Edit Patient Modal */}
       <Modal open={editOpen} onClose={() => setEditOpen(false)} title={t.common.edit}>
         <form onSubmit={handleSavePatientEdit} className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              required
-              value={editForm.firstName}
-              onChange={(e) => setEditForm({ ...editForm, firstName: e.target.value })}
-            />
-            <Input
-              required
-              value={editForm.lastName}
-              onChange={(e) => setEditForm({ ...editForm, lastName: e.target.value })}
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-text-secondary">
+                {t.patients.firstName} *
+              </label>
+              <Input
+                required
+                value={editForm.firstName}
+                onChange={(e) => setEditForm({ ...editForm, firstName: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-text-secondary">
+                {t.patients.lastName} *
+              </label>
+              <Input
+                required
+                value={editForm.lastName}
+                onChange={(e) => setEditForm({ ...editForm, lastName: e.target.value })}
+              />
+            </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              required
-              value={editForm.phone}
-              onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
-            />
-            <Input
-              type="email"
-              value={editForm.email}
-              onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-text-secondary">
+                {t.patients.phone} *
+              </label>
+              <Input
+                required
+                value={editForm.phone}
+                onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-text-secondary">
+                {t.patients.email}
+              </label>
+              <Input
+                type="email"
+                value={editForm.email}
+                onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+              />
+            </div>
           </div>
           <Input
             value={editForm.address}
@@ -1719,7 +1812,7 @@ export default function PatientProfilePage() {
               onChange={(e) => setNoteForm({ ...noteForm, clinicalFindings: e.target.value })}
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-text-secondary">
                 {t.clinicalNotes.assessment}
@@ -1752,7 +1845,7 @@ export default function PatientProfilePage() {
               }
             />
           </div>
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={() => setNoteModalOpen(false)}>
               {t.common.cancel}
             </Button>
@@ -1861,7 +1954,7 @@ export default function PatientProfilePage() {
             value={itemForm.procedureName}
             onChange={(e) => setItemForm({ ...itemForm, procedureName: e.target.value })}
           />
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <Input
               placeholder={t.treatmentPlans.tooth}
               value={itemForm.toothFdi}
@@ -1897,25 +1990,45 @@ export default function PatientProfilePage() {
         title={t.treatmentPlans.scheduleItem}
       >
         <form onSubmit={handleScheduleItem} className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <Input type="date" required value={schedDate} onChange={(e) => setSchedDate(e.target.value)} />
-            <Input type="time" required value={schedTime} onChange={(e) => setSchedTime(e.target.value)} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-text-secondary">
+                {t.calendar.date}
+              </label>
+              <Input type="date" required value={schedDate} onChange={(e) => setSchedDate(e.target.value)} />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-text-secondary">
+                {t.calendar.startTime}
+              </label>
+              <Input type="time" required value={schedTime} onChange={(e) => setSchedTime(e.target.value)} />
+            </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Select value={schedDentistId} onChange={(e) => setSchedDentistId(e.target.value)}>
-              {dentists.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.fullName}
-                </option>
-              ))}
-            </Select>
-            <Select value={schedChairId} onChange={(e) => setSchedChairId(e.target.value)}>
-              {chairs.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-text-secondary">
+                {t.calendar.dentist}
+              </label>
+              <Select value={schedDentistId} onChange={(e) => setSchedDentistId(e.target.value)}>
+                {dentists.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.fullName}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-text-secondary">
+                {t.calendar.chair}
+              </label>
+              <Select value={schedChairId} onChange={(e) => setSchedChairId(e.target.value)}>
+                {chairs.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => setScheduleItemId(null)}>
@@ -2027,14 +2140,19 @@ export default function PatientProfilePage() {
         title={t.billing.recordPayment}
       >
         <form onSubmit={handleRecordPayment} className="space-y-3">
-          <Input
-            type="number"
-            step="0.01"
-            min="0.01"
-            required
-            value={payAmountMajor}
-            onChange={(e) => setPayAmountMajor(e.target.value)}
-          />
+          <div className="space-y-1">
+            <label className="block text-xs font-medium text-text-secondary">
+              {t.billing.amountLabel} ({currency})
+            </label>
+            <Input
+              type="number"
+              step="0.01"
+              min="0.01"
+              required
+              value={payAmountMajor}
+              onChange={(e) => setPayAmountMajor(e.target.value)}
+            />
+          </div>
           <Select value={payMethod} onChange={(e) => setPayMethod(e.target.value)}>
             {Object.entries(t.billing.methods).map(([k, label]) => (
               <option key={k} value={k}>

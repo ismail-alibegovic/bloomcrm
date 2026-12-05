@@ -3,9 +3,9 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { format } from "date-fns";
 import { ArrowLeft, Printer } from "lucide-react";
 import { useI18n } from "@/lib/i18n/I18nProvider";
+import { formatClinicDate } from "@/lib/i18n/format";
 import { formatMoneyMinor } from "@/lib/money";
 import { Button } from "@/components/ui/button";
 
@@ -39,8 +39,8 @@ export default function PrintTreatmentPlanPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white p-8 text-text-primary">
-      <div className="no-print mx-auto mb-6 flex max-w-3xl items-center justify-between">
+    <div className="min-h-screen bg-white p-4 sm:p-8 text-text-primary">
+      <div className="no-print mx-auto mb-6 flex max-w-3xl flex-wrap items-center justify-between gap-2">
         <Link href={`/patients/${id}?tab=plans`}>
           <Button variant="secondary" size="sm">
             <ArrowLeft className="h-4 w-4" />
@@ -53,21 +53,21 @@ export default function PrintTreatmentPlanPage() {
         </Button>
       </div>
 
-      <div className="mx-auto max-w-3xl rounded-card border border-border p-8 space-y-6">
-        <div className="flex items-start justify-between border-b border-border pb-4">
+      <div className="mx-auto max-w-3xl rounded-card border border-border p-4 sm:p-8 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-border pb-4">
           <div>
             <h1 className="font-display text-xl font-bold">{plan.clinic.name}</h1>
             <p className="text-xs text-text-muted">
               {plan.clinic.address}, {plan.clinic.city} · {plan.clinic.phone}
             </p>
           </div>
-          <div className="text-right text-xs">
+          <div className="sm:text-right text-xs">
             <p className="font-semibold">{plan.name}</p>
-            <p className="text-text-muted">{format(new Date(plan.createdAt), "dd.MM.yyyy")}</p>
+            <p className="text-text-muted tabular-nums">{formatClinicDate(plan.createdAt, locale)}</p>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
           <div>
             <p className="text-text-muted">{t.calendar.patient}</p>
             <p className="font-semibold text-sm">
@@ -75,7 +75,7 @@ export default function PrintTreatmentPlanPage() {
             </p>
             <p className="text-text-muted">{plan.patient.phone}</p>
           </div>
-          <div className="text-right">
+          <div className="sm:text-right">
             <p className="text-text-muted">{t.calendar.dentist}</p>
             <p className="font-semibold text-sm">{plan.responsibleDentist.fullName}</p>
           </div>
@@ -84,7 +84,7 @@ export default function PrintTreatmentPlanPage() {
         <table className="w-full text-left text-xs border-collapse">
           <thead>
             <tr className="border-b border-border text-text-muted">
-              <th className="py-2">Stage</th>
+              <th className="py-2">{t.treatmentPlans.stage}</th>
               <th className="py-2">{t.treatmentPlans.procedure}</th>
               <th className="py-2">{t.treatmentPlans.tooth}</th>
               <th className="py-2 text-right">{t.treatmentPlans.total}</th>

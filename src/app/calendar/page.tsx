@@ -30,6 +30,7 @@ import {
   Plus,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   Stethoscope,
   UserPlus,
 } from "lucide-react";
@@ -37,6 +38,7 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useI18n } from "@/lib/i18n/I18nProvider";
+import { translateApiError } from "@/lib/i18n/api-errors";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/input";
@@ -145,6 +147,7 @@ export default function CalendarPage() {
   const [filterStatus, setFilterStatus] = useState("");
   const [filterServiceId, setFilterServiceId] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   // Selected appointment drawer
   const [selectedAppt, setSelectedAppt] = useState<CalendarAppointment | null>(null);
@@ -385,9 +388,9 @@ export default function CalendarPage() {
       const data = await res.json();
       if (!res.ok) {
         if (res.status === 409) {
-          setCreateConflictMsg(data.error || t.calendar.conflictWarning);
+          setCreateConflictMsg(translateApiError(data.error, t, t.calendar.conflictWarning));
         } else {
-          toast.error(data.error || t.common.errorLoad);
+          toast.error(translateApiError(data.error, t));
         }
         return;
       }
@@ -429,7 +432,7 @@ export default function CalendarPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || t.common.errorLoad);
+        toast.error(translateApiError(data.error, t));
         return;
       }
       toast.success(t.common.save);
@@ -481,7 +484,7 @@ export default function CalendarPage() {
       invalidateCalendarQueries();
     } else {
       const d = await res.json();
-      toast.error(d.error || t.common.errorLoad);
+      toast.error(translateApiError(d.error, t));
     }
   };
 
@@ -497,7 +500,7 @@ export default function CalendarPage() {
     });
     if (!res.ok) {
       const data = await res.json();
-      toast.error(data.error || t.calendar.conflictWarning);
+      toast.error(translateApiError(data.error, t, t.calendar.conflictWarning));
     } else {
       toast.success(t.calendar.rescheduleSave);
     }
@@ -530,7 +533,7 @@ export default function CalendarPage() {
     });
     if (!res.ok) {
       const d = await res.json();
-      toast.error(d.error || t.calendar.conflictWarning);
+      toast.error(translateApiError(d.error, t, t.calendar.conflictWarning));
     } else {
       toast.success(t.calendar.rescheduleSave);
     }
@@ -578,7 +581,7 @@ export default function CalendarPage() {
       appointments.map((a) => ({
         id: a.id,
         title: `${a.patient.firstName} ${a.patient.lastName} — ${
-          locale === "bs" ? a.service?.nameBs || "Termin" : a.service?.nameEn || "Visit"
+          (locale === "bs" ? a.service?.nameBs : a.service?.nameEn) || t.calendar.defaultAppointmentTitle
         } (${t.appointmentStatuses[a.status as keyof typeof t.appointmentStatuses] || a.status})`,
         start: a.startTime,
         end: a.endTime,
@@ -588,9 +591,14 @@ export default function CalendarPage() {
     [appointments, locale, t],
   );
 
-  const hasActiveFilters = Boolean(
-    filterDentistId || filterChairId || filterStatus || filterServiceId || searchTerm.trim(),
-  );
+  const activeFilterCount = [
+    filterDentistId,
+    filterChairId,
+    filterStatus,
+    filterServiceId,
+    searchTerm.trim(),
+  ].filter(Boolean).length;
+  const hasActiveFilters = activeFilterCount > 0;
 
   const resetFilters = () => {
     setFilterDentistId("");
@@ -628,22 +636,24 @@ export default function CalendarPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             {/* View Mode Switcher */}
-            <div className="inline-flex rounded-control border border-border bg-surface p-1">
-              {(["chairs", "doctors", "week", "month", "agenda"] as CalendarViewMode[]).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => setView(mode)}
-                  className={cn(
-                    "rounded-control px-3 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
-                    view === mode
-                      ? "bg-olive-soft font-semibold text-text-primary"
-                      : "font-medium text-text-secondary hover:bg-surface-elevated hover:text-text-primary",
-                  )}
-                >
-                  {t.calendar.views[mode]}
-                </button>
-              ))}
+            <div className="max-w-full overflow-x-auto">
+              <div className="inline-flex rounded-control border border-border bg-surface p-1">
+                {(["chairs", "doctors", "week", "month", "agenda"] as CalendarViewMode[]).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setView(mode)}
+                    className={cn(
+                      "min-h-[40px] sm:min-h-0 rounded-control px-3 py-1 text-xs whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+                      view === mode
+                        ? "bg-olive-soft font-semibold text-text-primary"
+                        : "font-medium text-text-secondary hover:bg-surface-elevated hover:text-text-primary",
+                    )}
+                  >
+                    {t.calendar.views[mode]}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {can("appointments:write") && (
@@ -668,56 +678,92 @@ export default function CalendarPage() {
         {/* Navigation & Grouped Filter Bar */}
         <Card className="p-3.5 space-y-3">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => setAnchorDate(new Date())}
-              >
-                {t.calendar.today}
-              </Button>
-              <Button
-                size="icon"
-                variant="secondary"
-                aria-label={t.calendar.previousPeriod}
-                title={t.calendar.previousPeriod}
-                onClick={() =>
-                  setAnchorDate((d) => addDays(d, view === "week" ? -7 : view === "month" ? -30 : -1))
-                }
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <Input
-                type="date"
-                aria-label={t.calendar.date}
-                value={format(anchorDate, "yyyy-MM-dd")}
-                onChange={(e) => {
-                  if (e.target.value) setAnchorDate(new Date(`${e.target.value}T10:00:00`));
-                }}
-                className="h-9 w-40 text-xs"
-              />
-              <Button
-                size="icon"
-                variant="secondary"
-                aria-label={t.calendar.nextPeriod}
-                title={t.calendar.nextPeriod}
-                onClick={() =>
-                  setAnchorDate((d) => addDays(d, view === "week" ? 7 : view === "month" ? 30 : 1))
-                }
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setAnchorDate(new Date())}
+                >
+                  {t.calendar.today}
+                </Button>
+                <Button
+                  size="icon"
+                  variant="secondary"
+                  aria-label={t.calendar.previousPeriod}
+                  title={t.calendar.previousPeriod}
+                  onClick={() =>
+                    setAnchorDate((d) => addDays(d, view === "week" ? -7 : view === "month" ? -30 : -1))
+                  }
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <Input
+                  type="date"
+                  aria-label={t.calendar.date}
+                  value={format(anchorDate, "yyyy-MM-dd")}
+                  onChange={(e) => {
+                    if (e.target.value) setAnchorDate(new Date(`${e.target.value}T10:00:00`));
+                  }}
+                  className="w-40 sm:h-9 sm:text-xs"
+                />
+                <Button
+                  size="icon"
+                  variant="secondary"
+                  aria-label={t.calendar.nextPeriod}
+                  title={t.calendar.nextPeriod}
+                  onClick={() =>
+                    setAnchorDate((d) => addDays(d, view === "week" ? 7 : view === "month" ? 30 : 1))
+                  }
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+
+              {/* Mobile / Tablet Grouped Filter Toggle (< xl) */}
+              <div className="flex xl:hidden items-center gap-1.5">
+                <Button
+                  size="sm"
+                  variant={hasActiveFilters || filtersOpen ? "subtle" : "secondary"}
+                  aria-expanded={filtersOpen}
+                  onClick={() => setFiltersOpen((prev) => !prev)}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  <span>{t.calendar.filtersButton}</span>
+                  {activeFilterCount > 0 && (
+                    <Badge tone="primary" className="px-1.5 py-0 text-[10px] tabular-nums">
+                      {activeFilterCount}
+                    </Badge>
+                  )}
+                </Button>
+                {hasActiveFilters && (
+                  <Button
+                    size="sm"
+                    variant="oak"
+                    onClick={resetFilters}
+                    aria-label={t.calendar.resetFilters}
+                    title={t.calendar.resetFilters}
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                  </Button>
+                )}
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
+            <div
+              className={cn(
+                "grid grid-cols-1 sm:grid-cols-2 gap-2 xl:flex xl:flex-wrap xl:items-center",
+                !filtersOpen && "max-xl:hidden xl:flex",
+              )}
+            >
+              <div className="relative sm:col-span-2 xl:col-span-1">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
                 <Input
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder={t.patients.searchPlaceholder}
                   aria-label={t.patients.searchPlaceholder}
-                  className="h-8 w-44 pl-8 text-xs"
+                  className="w-full xl:w-44 xl:h-8 pl-8 xl:text-xs"
                 />
               </div>
 
@@ -725,7 +771,7 @@ export default function CalendarPage() {
                 value={filterDentistId}
                 onChange={(e) => setFilterDentistId(e.target.value)}
                 aria-label={t.calendar.dentist}
-                className="h-8 w-40 text-xs"
+                className="w-full xl:w-40 xl:h-8 xl:text-xs"
               >
                 <option value="">{t.calendar.allDentists}</option>
                 {dentists.map((d) => (
@@ -739,7 +785,7 @@ export default function CalendarPage() {
                 value={filterChairId}
                 onChange={(e) => setFilterChairId(e.target.value)}
                 aria-label={t.calendar.chair}
-                className="h-8 w-36 text-xs"
+                className="w-full xl:w-36 xl:h-8 xl:text-xs"
               >
                 <option value="">{t.calendar.allChairs}</option>
                 {chairs.map((c) => (
@@ -753,7 +799,7 @@ export default function CalendarPage() {
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
                 aria-label={t.calendar.status}
-                className="h-8 w-36 text-xs"
+                className="w-full xl:w-36 xl:h-8 xl:text-xs"
               >
                 <option value="">{t.calendar.allStatuses}</option>
                 {Object.entries(t.appointmentStatuses).map(([key, label]) => (
@@ -767,7 +813,7 @@ export default function CalendarPage() {
                 value={filterServiceId}
                 onChange={(e) => setFilterServiceId(e.target.value)}
                 aria-label={t.calendar.service}
-                className="h-8 w-36 text-xs"
+                className="w-full xl:w-36 xl:h-8 xl:text-xs"
               >
                 <option value="">{t.calendar.allServices}</option>
                 {services.map((s) => (
@@ -778,7 +824,7 @@ export default function CalendarPage() {
               </Select>
 
               {hasActiveFilters && (
-                <Button size="sm" variant="oak" onClick={resetFilters}>
+                <Button size="sm" variant="oak" onClick={resetFilters} className="sm:col-span-2 xl:col-span-1">
                   <RotateCcw className="h-3.5 w-3.5" />
                   {t.calendar.resetFilters}
                 </Button>
@@ -1178,7 +1224,7 @@ export default function CalendarPage() {
                   disabled={!can("appointments:write")}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-text-secondary">
                     {t.calendar.duration}
@@ -1246,17 +1292,18 @@ export default function CalendarPage() {
                   >
                     {t.calendar.rescheduleSave}
                   </Button>
-                  <div className="flex gap-2">
+                  <div className="flex flex-col sm:flex-row gap-2">
                     <Input
                       placeholder={t.calendar.cancelReason}
                       value={cancelReason}
                       onChange={(e) => setCancelReason(e.target.value)}
-                      className="text-xs"
+                      className="sm:text-xs"
                     />
                     <Button
                       variant="danger"
                       disabled={savingDrawer}
                       onClick={() => void handleDrawerUpdate("CANCELLED")}
+                      className="shrink-0"
                     >
                       {t.calendar.cancelAppointment}
                     </Button>
@@ -1303,7 +1350,7 @@ export default function CalendarPage() {
             </Select>
           ) : (
             <div className="grid gap-2.5 rounded-panel border border-border bg-surface-elevated p-3">
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <Input
                   required
                   placeholder={t.patients.firstName}
@@ -1326,7 +1373,7 @@ export default function CalendarPage() {
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-text-secondary">
                 {t.calendar.dentist}
@@ -1381,7 +1428,7 @@ export default function CalendarPage() {
             </Select>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div>
               <label className="mb-1 block text-xs font-medium text-text-secondary">
                 {t.calendar.date}
@@ -1427,7 +1474,7 @@ export default function CalendarPage() {
             <Textarea
               value={newNote}
               onChange={(e) => setNewNote(e.target.value)}
-              placeholder="..."
+              placeholder={t.calendar.notePlaceholder}
             />
           </div>
 
@@ -1478,36 +1525,51 @@ export default function CalendarPage() {
         <form onSubmit={handleCreateBlockedTime} className="space-y-3">
           <div>
             <label className="mb-1 block text-xs font-medium text-text-secondary">
-              {t.documents.docTitle}
+              {t.calendar.blockTitleLabel}
             </label>
             <Input
               required
               value={blockTitle}
               onChange={(e) => setBlockTitle(e.target.value)}
-              placeholder="Pauza / Kolegij"
+              placeholder={t.calendar.blockTitlePlaceholder}
             />
           </div>
-          <div className="grid grid-cols-3 gap-2.5">
-            <Input
-              type="date"
-              required
-              value={blockDateStr}
-              onChange={(e) => setBlockDateStr(e.target.value)}
-            />
-            <Input
-              type="time"
-              required
-              value={blockStartStr}
-              onChange={(e) => setBlockStartStr(e.target.value)}
-            />
-            <Input
-              type="time"
-              required
-              value={blockEndStr}
-              onChange={(e) => setBlockEndStr(e.target.value)}
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-text-secondary">
+                {t.calendar.date}
+              </label>
+              <Input
+                type="date"
+                required
+                value={blockDateStr}
+                onChange={(e) => setBlockDateStr(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-text-secondary">
+                {t.calendar.startTime}
+              </label>
+              <Input
+                type="time"
+                required
+                value={blockStartStr}
+                onChange={(e) => setBlockStartStr(e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-text-secondary">
+                {t.calendar.blockEndTime}
+              </label>
+              <Input
+                type="time"
+                required
+                value={blockEndStr}
+                onChange={(e) => setBlockEndStr(e.target.value)}
+              />
+            </div>
           </div>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <Select value={blockDentistId} onChange={(e) => setBlockDentistId(e.target.value)}>
               <option value="">{t.calendar.allDentists}</option>
               {dentists.map((d) => (

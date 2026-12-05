@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useI18n } from "@/lib/i18n/I18nProvider";
+import { translateApiError } from "@/lib/i18n/api-errors";
 import { formatMoneyMinor, parseMajorToMinor } from "@/lib/money";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -107,7 +108,8 @@ export default function SettingsPage() {
       toast.success(t.settings.saveSettings);
       void load();
     } else {
-      toast.error(t.common.errorLoad);
+      const d = await res.json().catch(() => null);
+      toast.error(translateApiError(d?.error, t));
     }
   };
 
@@ -122,6 +124,9 @@ export default function SettingsPage() {
       setNewChairName("");
       toast.success(t.common.save);
       void load();
+    } else {
+      const d = await res.json().catch(() => null);
+      toast.error(translateApiError(d?.error, t));
     }
   };
 
@@ -143,6 +148,9 @@ export default function SettingsPage() {
       setNewSvc({ code: "", nameBs: "", nameEn: "", category: "Dijagnostika", duration: "30", priceMajor: "50" });
       toast.success(t.common.save);
       void load();
+    } else {
+      const d = await res.json().catch(() => null);
+      toast.error(translateApiError(d?.error, t));
     }
   };
 
@@ -174,7 +182,7 @@ export default function SettingsPage() {
                       onChange={(e) => setClinicForm({ ...clinicForm, name: e.target.value })}
                     />
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <Input
                       disabled={!can("settings:manage")}
                       value={clinicForm.address}
@@ -188,7 +196,7 @@ export default function SettingsPage() {
                       placeholder={t.patients.city}
                     />
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <Input
                       disabled={!can("settings:manage")}
                       value={clinicForm.phone}
@@ -202,27 +210,42 @@ export default function SettingsPage() {
                       placeholder={t.patients.email}
                     />
                   </div>
-                  <div className="grid grid-cols-3 gap-3">
-                    <Input
-                      disabled={!can("settings:manage")}
-                      value={clinicForm.timezone}
-                      onChange={(e) => setClinicForm({ ...clinicForm, timezone: e.target.value })}
-                    />
-                    <Input
-                      disabled={!can("settings:manage")}
-                      value={clinicForm.currency}
-                      onChange={(e) => setClinicForm({ ...clinicForm, currency: e.target.value })}
-                    />
-                    <Select
-                      disabled={!can("settings:manage")}
-                      value={clinicForm.defaultLocale}
-                      onChange={(e) =>
-                        setClinicForm({ ...clinicForm, defaultLocale: e.target.value })
-                      }
-                    >
-                      <option value="bs">bs</option>
-                      <option value="en">en</option>
-                    </Select>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-text-secondary">
+                        {t.settings.timezone}
+                      </label>
+                      <Input
+                        disabled={!can("settings:manage")}
+                        value={clinicForm.timezone}
+                        onChange={(e) => setClinicForm({ ...clinicForm, timezone: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-text-secondary">
+                        {t.settings.currency}
+                      </label>
+                      <Input
+                        disabled={!can("settings:manage")}
+                        value={clinicForm.currency}
+                        onChange={(e) => setClinicForm({ ...clinicForm, currency: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-text-secondary">
+                        {t.settings.defaultLocaleLabel}
+                      </label>
+                      <Select
+                        disabled={!can("settings:manage")}
+                        value={clinicForm.defaultLocale}
+                        onChange={(e) =>
+                          setClinicForm({ ...clinicForm, defaultLocale: e.target.value })
+                        }
+                      >
+                        <option value="bs">{t.settings.localeBs}</option>
+                        <option value="en">{t.settings.localeEn}</option>
+                      </Select>
+                    </div>
                   </div>
                   {can("settings:manage") && (
                     <div className="flex justify-end">
@@ -258,9 +281,9 @@ export default function SettingsPage() {
                       required
                       value={newChairName}
                       onChange={(e) => setNewChairName(e.target.value)}
-                      placeholder="Stolica 4..."
+                      placeholder={t.settings.chairPlaceholder}
                     />
-                    <Button type="submit" size="sm">
+                    <Button type="submit" size="sm" aria-label={t.settings.addChairAria} title={t.settings.addChairAria}>
                       <Plus className="h-4 w-4" />
                     </Button>
                   </form>
@@ -278,14 +301,14 @@ export default function SettingsPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
+                  <table className="w-full text-left text-xs min-w-[540px]">
                     <thead className="border-b border-border text-[11px] text-text-muted">
                       <tr>
-                        <th className="py-2">Code</th>
-                        <th className="py-2">Name (BS / EN)</th>
-                        <th className="py-2">Category</th>
-                        <th className="py-2">Duration</th>
-                        <th className="py-2">Price</th>
+                        <th className="py-2 pr-3">{t.settings.serviceCode}</th>
+                        <th className="py-2 pr-3">{t.settings.serviceNamePair}</th>
+                        <th className="py-2 pr-3">{t.settings.serviceCategory}</th>
+                        <th className="py-2 pr-3">{t.settings.serviceDuration}</th>
+                        <th className="py-2">{t.settings.servicePrice}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
@@ -307,27 +330,28 @@ export default function SettingsPage() {
                 </div>
 
                 {can("settings:manage") && (
-                  <form onSubmit={handleAddService} className="grid gap-2 sm:grid-cols-6 border-t border-border pt-3">
+                  <form onSubmit={handleAddService} className="grid gap-2 grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 border-t border-border pt-3">
                     <Input
                       required
-                      placeholder="CODE"
+                      placeholder={t.settings.serviceCode}
                       value={newSvc.code}
                       onChange={(e) => setNewSvc({ ...newSvc, code: e.target.value })}
                     />
                     <Input
                       required
-                      placeholder="Naziv (BS)"
+                      placeholder={t.settings.serviceNameBs}
                       value={newSvc.nameBs}
                       onChange={(e) => setNewSvc({ ...newSvc, nameBs: e.target.value })}
                     />
                     <Input
-                      placeholder="Name (EN)"
+                      placeholder={t.settings.serviceNameEn}
                       value={newSvc.nameEn}
                       onChange={(e) => setNewSvc({ ...newSvc, nameEn: e.target.value })}
                     />
                     <Input
                       type="number"
                       min="5"
+                      aria-label={t.settings.serviceDuration}
                       value={newSvc.duration}
                       onChange={(e) => setNewSvc({ ...newSvc, duration: e.target.value })}
                     />
@@ -335,6 +359,7 @@ export default function SettingsPage() {
                       type="number"
                       step="0.01"
                       min="0"
+                      aria-label={t.settings.servicePrice}
                       value={newSvc.priceMajor}
                       onChange={(e) => setNewSvc({ ...newSvc, priceMajor: e.target.value })}
                     />

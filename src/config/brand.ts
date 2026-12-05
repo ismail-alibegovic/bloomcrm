@@ -1,5 +1,5 @@
 export const BRAND_CONFIG = {
-  productName: process.env.NEXT_PUBLIC_APP_NAME || process.env.APP_NAME || "Dentora",
+  productName: process.env.NEXT_PUBLIC_APP_NAME || process.env.APP_NAME || "Clinic Lead Hub",
   defaultLocale: "bs" as const,
   supportedLocales: ["bs", "en"] as const,
   defaultTimezone: "Europe/Sarajevo",

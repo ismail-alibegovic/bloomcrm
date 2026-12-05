@@ -12,6 +12,9 @@ import {
   YAxis,
 } from "recharts";
 
+import type { AppLocale } from "@/config/brand";
+import { formatNumber } from "@/lib/i18n/format";
+
 export interface RevenueBarPoint {
   label: string;
   revenue: number;
@@ -28,7 +31,7 @@ export default function RevenueBarChart({
 }: {
   data: RevenueBarPoint[];
   currency: string;
-  locale: string;
+  locale: AppLocale;
   billedTotalLabel: string;
 }) {
   return (
@@ -44,7 +47,7 @@ export default function RevenueBarChart({
             fontSize: "12px",
           }}
           formatter={(val: unknown) => [
-            `${Number(val ?? 0).toLocaleString(locale === "bs" ? "de-DE" : "en-US")} ${currency}`,
+            `${formatNumber(Number(val ?? 0), locale)} ${currency}`,
             billedTotalLabel,
           ]}
         />

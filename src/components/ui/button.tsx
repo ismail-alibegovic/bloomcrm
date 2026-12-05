@@ -21,11 +21,11 @@ const buttonVariants = cva(
           "bg-danger text-white hover:bg-danger/90",
       },
       size: {
-        sm: "h-8 px-3 text-xs",
-        md: "h-9 px-4",
-        lg: "h-10 px-5",
+        sm: "min-h-[40px] sm:min-h-0 h-10 sm:h-8 px-3 text-xs",
+        md: "min-h-[44px] sm:min-h-0 h-11 sm:h-9 px-4",
+        lg: "min-h-[44px] sm:min-h-0 h-11 sm:h-10 px-5",
         pill: "h-11 px-5 rounded-full text-[13px]",
-        icon: "h-9 w-9",
+        icon: "h-11 w-11 sm:h-9 sm:w-9",
       },
     },
     defaultVariants: {

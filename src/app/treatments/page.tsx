@@ -7,6 +7,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { formatMoneyMinor } from "@/lib/money";
+import { formatItemCount } from "@/lib/i18n/format";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
@@ -64,7 +65,12 @@ export default function TreatmentsPage() {
             </h1>
             <p className="text-xs text-text-muted">{t.treatmentPlans.disclaimer}</p>
           </div>
-          <Select value={status} onChange={(e) => setStatus(e.target.value)} className="w-44 text-xs">
+          <Select
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+            aria-label={t.patients.status}
+            className="w-full sm:w-44 sm:text-xs"
+          >
             <option value="ALL">{t.common.all}</option>
             {Object.entries(t.treatmentPlans.statuses).map(([k, label]) => (
               <option key={k} value={k}>
@@ -81,8 +87,61 @@ export default function TreatmentsPage() {
         ) : plans.length === 0 ? (
           <EmptyState icon={Stethoscope} title={t.common.noData} />
         ) : (
-          <Card className="overflow-hidden">
-            <div className="overflow-x-auto">
+          <>
+            {/* Mobile Treatment Plan Cards (< md) */}
+            <div className="md:hidden space-y-2.5">
+              {plans.map((p) => (
+                <Card key={p.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-sm text-text-primary truncate">
+                        {p.name} ({formatItemCount(p.items.length, locale)})
+                      </p>
+                      <Link
+                        href={`/patients/${p.patient.id}?tab=plans`}
+                        className="text-xs font-medium text-primary hover:underline block truncate"
+                      >
+                        {p.patient.firstName} {p.patient.lastName}
+                      </Link>
+                      <p className="text-[11px] text-text-muted truncate">
+                        {p.responsibleDentist.fullName}
+                      </p>
+                    </div>
+                    <StatusBadge
+                      status={p.status}
+                      label={
+                        t.treatmentPlans.statuses[
+                          p.status as keyof typeof t.treatmentPlans.statuses
+                        ] || p.status
+                      }
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 rounded-control bg-surface-elevated p-2.5 text-xs">
+                    <div>
+                      <span className="block text-[10px] text-text-muted">{t.treatmentPlans.estimatedTotal}</span>
+                      <span className="font-semibold tabular-nums">
+                        {formatMoneyMinor(p.estimatedTotalMinor, currency, locale)}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px] text-text-muted">{t.treatmentPlans.remainingValue}</span>
+                      <span className="font-semibold tabular-nums text-primary">
+                        {formatMoneyMinor(p.remainingValueMinor, currency, locale)}
+                      </span>
+                    </div>
+                  </div>
+                  <Link href={`/patients/${p.patient.id}?tab=plans`} className="block">
+                    <Button size="sm" variant="secondary" className="w-full">
+                      {t.dashboard.openAction}
+                    </Button>
+                  </Link>
+                </Card>
+              ))}
+            </div>
+
+            {/* Desktop Table (>= md) */}
+            <Card className="max-md:hidden md:block overflow-hidden">
+              <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-border bg-surface-elevated text-[11px] font-semibold uppercase text-text-muted">
                   <tr>
@@ -99,7 +158,7 @@ export default function TreatmentsPage() {
                   {plans.map((p) => (
                     <tr key={p.id} className="hover:bg-surface-elevated/60">
                       <td className="px-4 py-3 font-semibold">
-                        {p.name} ({p.items.length})
+                        {p.name} ({formatItemCount(p.items.length, locale)})
                       </td>
                       <td className="px-4 py-3">
                         <Link
@@ -139,6 +198,7 @@ export default function TreatmentsPage() {
               </table>
             </div>
           </Card>
+          </>
         )}
       </div>
     </AppShell>

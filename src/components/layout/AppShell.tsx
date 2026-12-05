@@ -175,26 +175,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Floating Pill Header Matching Reference Composition on Warm Canvas */}
       <header className="no-print sticky top-0 z-30 bg-canvas/95">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 pt-3.5 pb-2 lg:px-7">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 sm:gap-3 px-3 sm:px-4 pt-3.5 pb-2 lg:px-7">
           {/* Left: Clover Brand + Floating White Pill Nav */}
-          <div className="flex items-center gap-3.5 min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-3.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label={t.topbar.openMenu}
-              className="lg:hidden flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-primary shadow-card hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              className="relative lg:hidden flex h-11 w-11 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-primary shadow-card hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               <Menu className="h-4 w-4" />
+              {unreadCount > 0 && (
+                <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-oak sm:hidden" />
+              )}
             </button>
 
             <Link
               href="/"
-              className="flex items-center gap-2.5 shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface shadow-card">
+              <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border border-border bg-surface shadow-card">
                 <BrandCloverMark />
               </div>
-              <span className="font-display text-[18px] font-semibold tracking-tight text-text-primary">
+              <span className="font-display text-[14px] sm:text-[18px] font-semibold tracking-tight text-text-primary truncate max-w-[108px] sm:max-w-none">
                 {BRAND_CONFIG.productName}
               </span>
             </Link>
@@ -225,7 +228,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           {/* Center-Right: Floating Pill Search + Circular Controls */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {can("patients:read") && (
               <div className="relative max-md:hidden md:block w-48 lg:w-52 xl:w-64 shrink-0">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
@@ -275,12 +278,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={() => setQuickOpen(!quickOpen)}
                 title={t.topbar.quickCreate}
                 aria-label={t.topbar.quickCreate}
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white shadow-card hover:bg-primary-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                className="flex h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-primary text-white shadow-card hover:bg-primary-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
               >
                 <Plus className="h-4 w-4" />
               </button>
               {quickOpen && (
-                <div className="absolute right-0 mt-2 w-56 rounded-panel border border-border bg-surface p-1.5 shadow-dropdown z-50">
+                <div className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-1.5rem)] rounded-panel border border-border bg-surface p-1.5 shadow-dropdown z-50">
                   {can("appointments:write") && (
                     <Link
                       href="/calendar?new=1"
@@ -320,9 +323,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               data-testid="locale-switcher"
               onClick={() => void setLocale(locale === "bs" ? "en" : "bs")}
-              title="Switch language (BS / EN)"
+              title={t.topbar.switchLanguage}
               aria-label={t.topbar.switchLanguage}
-              className="flex h-10 items-center justify-center rounded-full border border-border bg-surface px-3.5 text-xs font-semibold text-text-primary shadow-card hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              className="flex h-11 sm:h-10 min-w-[44px] sm:min-w-0 items-center justify-center rounded-full border border-border bg-surface px-3 sm:px-3.5 text-xs font-semibold text-text-primary shadow-card hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               {locale.toUpperCase()}
             </button>
@@ -399,14 +402,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
                 aria-label={user.fullName}
-                className="flex h-10 items-center gap-1.5 rounded-full border border-border bg-surface p-1 pr-2.5 shadow-card hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                className="flex h-11 sm:h-10 min-w-[44px] sm:min-w-0 items-center justify-center gap-1.5 rounded-full border border-border bg-surface p-1 sm:pr-2.5 shadow-card hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 <Avatar name={user.fullName} size="sm" color="#65744D" />
                 <ChevronDown className="h-3.5 w-3.5 text-text-muted max-sm:hidden sm:inline" />
               </button>
 
               {userMenuOpen && (
-                <div className="absolute right-0 mt-1.5 w-64 rounded-panel border border-border bg-surface p-2 shadow-dropdown z-50 space-y-1">
+                <div className="absolute right-0 mt-1.5 w-64 max-w-[calc(100vw-1.5rem)] rounded-panel border border-border bg-surface p-2 shadow-dropdown z-50 space-y-1">
                   <div className="px-2.5 py-2 border-b border-border">
                     <p className="text-xs font-semibold text-text-primary truncate">{user.fullName}</p>
                     <p className="text-[11px] text-text-muted truncate">
@@ -462,7 +465,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                             <Building2 className="h-3.5 w-3.5 shrink-0" />
                             {m.clinicName}
                           </span>
-                          <Badge tone="neutral">{m.role}</Badge>
+                          <Badge tone="neutral">
+                            {t.team.roles[m.role as keyof typeof t.team.roles] || m.role}
+                          </Badge>
                         </button>
                       ))}
                     </div>
@@ -492,29 +497,77 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             role="dialog"
             aria-modal="true"
             aria-label={t.topbar.openMenu}
-            className="w-[280px] bg-surface border-r border-border flex flex-col h-full p-4 justify-between overflow-y-auto"
+            className="w-[min(320px,88vw)] bg-surface border-r border-border flex flex-col h-[100dvh] p-4 justify-between overflow-y-auto overscroll-contain shadow-dropdown"
           >
             <div className="space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-border">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-control border border-primary/20 bg-olive-soft">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-primary/20 bg-olive-soft">
                     <BrandCloverMark className="h-4 w-4" />
                   </div>
-                  <span className="font-display text-base font-semibold text-text-primary">
-                    {BRAND_CONFIG.productName}
-                  </span>
+                  <div className="min-w-0">
+                    <span className="block font-display text-sm font-semibold text-text-primary truncate">
+                      {BRAND_CONFIG.productName}
+                    </span>
+                    <span className="block text-[11px] text-text-muted truncate">
+                      {user.clinicName || user.fullName}
+                    </span>
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMobileOpen(false)}
-                  aria-label={t.common.close}
-                  className="rounded-control p-1.5 text-text-muted hover:bg-surface-elevated hover:text-text-primary"
+                  aria-label={t.topbar.closeMenu}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control text-text-muted hover:bg-surface-elevated hover:text-text-primary"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              <div className="space-y-1">
+              {can("patients:read") && (
+                <div className="space-y-2">
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={t.topbar.mobileSearchPlaceholder}
+                      aria-label={t.topbar.searchLabel}
+                      className="h-11 w-full rounded-control border border-border bg-surface-elevated pl-9 pr-3 text-base text-text-primary placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    />
+                  </div>
+                  {searchResults && (
+                    <div className="rounded-control border border-border bg-surface p-1.5 space-y-1 max-h-44 overflow-y-auto">
+                      {searchResults.patients.length === 0 ? (
+                        <p className="px-2.5 py-2 text-xs text-text-muted">{t.common.noData}</p>
+                      ) : (
+                        searchResults.patients.map((p) => (
+                          <Link
+                            key={p.id}
+                            href={`/patients/${p.id}`}
+                            onClick={() => {
+                              setSearchQuery("");
+                              setSearchResults(null);
+                              setMobileOpen(false);
+                            }}
+                            className="flex min-h-[40px] items-center justify-between gap-2 rounded-control px-2.5 py-1.5 text-xs hover:bg-surface-elevated"
+                          >
+                            <span className="font-medium text-text-primary truncate">
+                              {p.firstName} {p.lastName}
+                            </span>
+                            <span className="text-text-muted tabular-nums shrink-0">
+                              {p.patientNumber}
+                            </span>
+                          </Link>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <nav aria-label={t.nav.workspace} className="space-y-1">
                 {[...primaryNav, ...secondaryLinks].map((item) => {
                   const Icon = item.icon;
                   const active = isActivePath(item.href);
@@ -524,7 +577,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       href={item.href}
                       onClick={() => setMobileOpen(false)}
                       className={cn(
-                        "flex items-center gap-3 rounded-control px-3 py-2 text-xs",
+                        "flex min-h-[44px] items-center gap-3 rounded-control px-3 py-2 text-sm",
                         active
                           ? "bg-olive-soft font-semibold text-text-primary"
                           : "font-medium text-text-secondary hover:bg-surface-elevated hover:text-text-primary",
@@ -539,16 +592,56 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Link
                     href="/admin"
                     onClick={() => setMobileOpen(false)}
-                    className="flex items-center gap-3 rounded-control px-3 py-2 text-xs font-medium text-primary hover:bg-olive-soft"
+                    className={cn(
+                      "flex min-h-[44px] items-center gap-3 rounded-control px-3 py-2 text-sm font-medium text-primary hover:bg-olive-soft",
+                      isActivePath("/admin") && "bg-olive-soft font-semibold",
+                    )}
                   >
                     <ShieldCheck className="h-4 w-4 shrink-0" />
                     <span>{t.nav.admin}</span>
                   </Link>
                 )}
+              </nav>
+
+              {/* Mobile Notifications Summary */}
+              <div className="border-t border-border pt-3 space-y-2">
+                <div className="flex items-center justify-between px-1">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold text-text-primary">
+                    <Bell className="h-3.5 w-3.5 text-primary" />
+                    {t.topbar.notifications}
+                    {unreadCount > 0 && <Badge tone="oak">{unreadCount}</Badge>}
+                  </span>
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void fetch("/api/notifications", { method: "PATCH", body: "{}" });
+                        queryClient.setQueryData<NotificationItem[]>(notifQueryKey, (prev) =>
+                          (prev ?? []).map((n) => ({ ...n, readAt: new Date().toISOString() })),
+                        );
+                      }}
+                      className="text-[11px] font-medium text-primary hover:underline"
+                    >
+                      {t.topbar.markAllRead}
+                    </button>
+                  )}
+                </div>
+                {notifications.length === 0 ? (
+                  <p className="px-1 text-xs text-text-muted">{t.topbar.noNotifications}</p>
+                ) : (
+                  <div className="max-h-36 overflow-y-auto space-y-1.5">
+                    {notifications.slice(0, 5).map((n) => (
+                      <div key={n.id} className="rounded-control bg-surface-elevated p-2 text-xs">
+                        <p className="font-semibold text-text-primary">{n.title}</p>
+                        <p className="mt-0.5 text-text-muted">{n.body}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {user.memberships.length > 1 && (
-                <div className="border-t border-border pt-3 space-y-1">
+                <div className="border-t border-border pt-3 space-y-1.5">
                   <p className="px-2 text-[10px] font-semibold uppercase text-text-muted">
                     {t.topbar.switchClinic}
                   </p>
@@ -561,25 +654,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         void switchClinic(m.clinicId);
                       }}
                       className={cn(
-                        "flex w-full items-center justify-between rounded-control px-3 py-1.5 text-left text-xs",
+                        "flex min-h-[44px] w-full items-center justify-between gap-2 rounded-control px-3 py-1.5 text-left text-xs",
                         m.clinicId === user.clinicId
                           ? "bg-olive-soft font-semibold text-text-primary"
                           : "text-text-secondary hover:bg-surface-elevated",
                       )}
                     >
                       <span className="truncate">{m.clinicName}</span>
-                      <Badge tone="neutral">{m.role}</Badge>
+                      <Badge tone="neutral">
+                        {t.team.roles[m.role as keyof typeof t.team.roles] || m.role}
+                      </Badge>
                     </button>
                   ))}
                 </div>
               )}
             </div>
 
-            <div className="pt-4 border-t border-border space-y-2">
+            <div className="pt-4 mt-4 border-t border-border space-y-2">
+              <button
+                type="button"
+                onClick={() => void setLocale(locale === "bs" ? "en" : "bs")}
+                className="flex min-h-[44px] w-full items-center justify-between rounded-control border border-border bg-surface-elevated px-3.5 py-2 text-xs font-semibold text-text-primary"
+              >
+                <span>{t.topbar.switchLanguage}</span>
+                <Badge tone="primary">{locale.toUpperCase()}</Badge>
+              </button>
               <button
                 type="button"
                 onClick={() => void logout()}
-                className="flex w-full items-center justify-center gap-2 rounded-control bg-danger-subtle px-4 py-2 text-xs font-semibold text-danger hover:bg-danger/15"
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-control bg-danger-subtle px-4 py-2 text-xs font-semibold text-danger hover:bg-danger/15"
               >
                 <LogOut className="h-4 w-4" />
                 <span>{t.nav.signOut}</span>
@@ -591,7 +694,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Main Content */}
-      <main className="flex-1 px-4 py-4 lg:px-7 lg:py-5">{children}</main>
+      <main className="flex-1 px-3 sm:px-4 py-4 lg:px-7 lg:py-5">{children}</main>
     </div>
   );
 }

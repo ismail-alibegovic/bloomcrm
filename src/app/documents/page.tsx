@@ -2,10 +2,11 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { format } from "date-fns";
 import { Download, Eye, FolderOpen } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { useI18n } from "@/lib/i18n/I18nProvider";
+import { formatClinicDate } from "@/lib/i18n/format";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
@@ -26,7 +27,9 @@ interface DocumentRow {
 }
 
 export default function DocumentsPage() {
-  const { t } = useI18n();
+  const { user } = useAuth();
+  const { locale, t } = useI18n();
+  const clinicTz = user?.clinicTimezone || "Europe/Sarajevo";
   const [docs, setDocs] = useState<DocumentRow[]>([]);
   const [category, setCategory] = useState("");
   const [loading, setLoading] = useState(true);
@@ -61,7 +64,12 @@ export default function DocumentsPage() {
             <h1 className="font-display text-xl font-bold text-text-primary">{t.documents.title}</h1>
             <p className="text-xs text-text-muted">{t.documents.privateStorageNote}</p>
           </div>
-          <Select value={category} onChange={(e) => setCategory(e.target.value)} className="w-48 text-xs">
+          <Select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            aria-label={t.documents.category}
+            className="w-full sm:w-48 sm:text-xs"
+          >
             <option value="">{t.common.all}</option>
             {Object.entries(t.documents.categories).map(([k, label]) => (
               <option key={k} value={k}>
@@ -98,7 +106,7 @@ export default function DocumentsPage() {
                   >
                     {doc.patient.firstName} {doc.patient.lastName}
                   </Link>{" "}
-                  · {format(new Date(doc.createdAt), "dd.MM.yyyy")}
+                  · {formatClinicDate(doc.createdAt, locale, clinicTz)}
                 </p>
                 <div className="flex items-center gap-2 pt-1">
                   <Button size="sm" variant="secondary" onClick={() => setPreviewDoc(doc)}>

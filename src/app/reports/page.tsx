@@ -6,6 +6,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { formatMoneyMinor } from "@/lib/money";
+import { formatNumber } from "@/lib/i18n/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 
@@ -63,11 +64,11 @@ export default function ReportsPage() {
           <Skeleton className="h-96 w-full" />
         ) : (
           <>
-            <div className="grid gap-4 sm:grid-cols-4">
+            <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
               <Card className="p-4">
                 <p className="text-xs text-text-muted">{t.reports.appointmentsCount}</p>
                 <p className="mt-2 font-display text-2xl font-bold tabular-nums">
-                  {data.appointmentsSummary.total}
+                  {formatNumber(data.appointmentsSummary.total, locale)}
                 </p>
               </Card>
               <Card className="p-4">
@@ -91,16 +92,20 @@ export default function ReportsPage() {
             </div>
 
             <div className="grid gap-5 lg:grid-cols-2">
-              <Card>
+              <Card className="min-w-0">
                 <CardHeader>
                   <CardTitle>{t.dashboard.chairsLabel}</CardTitle>
                 </CardHeader>
-                <CardContent className="h-64">
+                <CardContent className="h-64 min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={data.chairUtilization} barSize={36}>
                       <XAxis dataKey="name" fontSize={11} axisLine={false} tickLine={false} stroke="#697064" />
                       <YAxis fontSize={11} axisLine={false} tickLine={false} stroke="#697064" />
                       <Tooltip
+                        formatter={(val: unknown) => [
+                          formatNumber(Number(val ?? 0), locale),
+                          t.reports.appointmentsSeriesLabel,
+                        ]}
                         contentStyle={{
                           backgroundColor: "#FFFFFF",
                           border: "1px solid #DFE3D8",
@@ -114,11 +119,11 @@ export default function ReportsPage() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="min-w-0">
                 <CardHeader>
                   <CardTitle>{t.dashboard.treatmentDistribution}</CardTitle>
                 </CardHeader>
-                <CardContent className="h-64">
+                <CardContent className="h-64 min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={data.serviceBreakdown.slice(0, 7).map((s) => ({
@@ -130,6 +135,10 @@ export default function ReportsPage() {
                       <XAxis dataKey="name" fontSize={10} axisLine={false} tickLine={false} stroke="#697064" />
                       <YAxis fontSize={11} axisLine={false} tickLine={false} stroke="#697064" />
                       <Tooltip
+                        formatter={(val: unknown) => [
+                          formatNumber(Number(val ?? 0), locale),
+                          t.reports.proceduresSeriesLabel,
+                        ]}
                         contentStyle={{
                           backgroundColor: "#FFFFFF",
                           border: "1px solid #DFE3D8",

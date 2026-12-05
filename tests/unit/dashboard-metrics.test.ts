@@ -103,7 +103,7 @@ describe("Bosnian & English clinic formatting", () => {
   it("formats Bosnian weekday, date, 24h time, and grammar pluralization accurately", () => {
     const friday = new Date("2026-12-04T08:30:00Z"); // 09:30 CET
     expect(formatClinicWeekdayDate(friday, "bs", "Europe/Sarajevo")).toBe("Petak, 04.12.2026.");
-    expect(formatClinicWeekdayDate(friday, "en", "Europe/Sarajevo")).toBe("Friday, Dec 4, 2026");
+    expect(formatClinicWeekdayDate(friday, "en", "Europe/Sarajevo")).toBe("Friday, 04 Dec 2026");
     expect(formatClinicDate(friday, "bs", "Europe/Sarajevo")).toBe("04.12.2026.");
     expect(formatClinicTime(friday, "Europe/Sarajevo")).toBe("09:30");
 

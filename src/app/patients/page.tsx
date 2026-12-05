@@ -18,8 +18,9 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useI18n } from "@/lib/i18n/I18nProvider";
+import { translateApiError } from "@/lib/i18n/api-errors";
 import { formatMoneyMinor } from "@/lib/money";
-import { formatClinicDate, formatClinicDateTime } from "@/lib/i18n/format";
+import { formatClinicDate, formatClinicDateTime, formatPatientCount } from "@/lib/i18n/format";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/input";
@@ -180,7 +181,7 @@ export default function PatientsPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || t.common.errorLoad);
+        toast.error(translateApiError(data.error, t));
         return;
       }
       toast.success(t.patients.newPatient);
@@ -201,12 +202,13 @@ export default function PatientsPage() {
       body: JSON.stringify({ status: "ARCHIVED" }),
     });
     if (res.ok) {
-      toast.success(t.patients.archived);
+      toast.success(t.patients.archivedSuccess);
       await queryClient.invalidateQueries({ queryKey: ["patients", user?.clinicId] });
       await queryClient.invalidateQueries({ queryKey: ["patients-compact", user?.clinicId] });
       await queryClient.invalidateQueries({ queryKey: ["dashboard", user?.clinicId] });
     } else {
-      toast.error(t.common.errorLoad);
+      const errData = (await res.json().catch(() => null)) as { error?: string } | null;
+      toast.error(translateApiError(errData?.error, t));
     }
   };
 
@@ -220,7 +222,7 @@ export default function PatientsPage() {
           <div>
             <h1 className="font-display text-xl font-bold text-text-primary">{t.patients.title}</h1>
             <p className="text-xs text-text-muted">
-              {t.patients.subtitle} ({totalCount})
+              {t.patients.subtitle} ({formatPatientCount(totalCount, locale)})
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -228,7 +230,7 @@ export default function PatientsPage() {
               <Button
                 variant="secondary"
                 size="md"
-                onClick={() => window.location.assign("/api/patients/export")}
+                onClick={() => window.location.assign(`/api/patients/export?locale=${locale}`)}
               >
                 <Download className="h-4 w-4" />
                 {t.patients.exportCsv}
@@ -245,8 +247,8 @@ export default function PatientsPage() {
 
         {/* Filter Bar */}
         <Card className="p-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="relative flex-1 min-w-[240px] max-w-md">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="relative flex-1 min-w-0 sm:min-w-[240px] max-w-md">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
               <Input
                 value={q}
@@ -255,18 +257,20 @@ export default function PatientsPage() {
                   setQ(e.target.value);
                 }}
                 placeholder={t.patients.searchPlaceholder}
+                aria-label={t.patients.searchPlaceholder}
                 className="pl-9"
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
               <Select
                 value={status}
                 onChange={(e) => {
                   setPage(1);
                   setStatus(e.target.value);
                 }}
-                className="w-36 text-xs"
+                aria-label={t.patients.status}
+                className="w-full sm:w-36 sm:text-xs"
               >
                 <option value="ACTIVE">{t.patients.active}</option>
                 <option value="INACTIVE">{t.patients.inactive}</option>
@@ -280,7 +284,8 @@ export default function PatientsPage() {
                   setPage(1);
                   setDentistFilter(e.target.value);
                 }}
-                className="w-44 text-xs"
+                aria-label={t.patients.assignedDentist}
+                className="w-full sm:w-44 sm:text-xs"
               >
                 <option value="">{t.calendar.allDentists}</option>
                 {dentists.map((d) => (
@@ -320,9 +325,81 @@ export default function PatientsPage() {
             }
           />
         ) : (
-          <Card className="overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+          <div className="space-y-3">
+            {/* Mobile Cards (< md) */}
+            <div className="md:hidden space-y-2.5">
+              {patients.map((p) => (
+                <Card key={p.id} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <Link href={`/patients/${p.id}`} prefetch={false} className="flex items-center gap-2.5 min-w-0">
+                      <Avatar name={`${p.firstName} ${p.lastName}`} size="sm" />
+                      <div className="min-w-0">
+                        <p className="font-semibold text-sm text-text-primary truncate">
+                          {p.firstName} {p.lastName}
+                        </p>
+                        <p className="text-[11px] text-text-muted tabular-nums">
+                          {p.patientNumber}
+                          {p.dateOfBirth ? ` · ${formatClinicDate(p.dateOfBirth, locale, clinicTz)}` : ""}
+                        </p>
+                      </div>
+                    </Link>
+                    <StatusBadge
+                      status={p.status}
+                      label={t.statusLabels[p.status as keyof typeof t.statusLabels] || p.status}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-xs rounded-control bg-surface-elevated p-2.5">
+                    <div className="min-w-0">
+                      <span className="block text-[10px] text-text-muted">{t.patients.phone}</span>
+                      <span className="font-medium tabular-nums truncate block">{p.phone}</span>
+                    </div>
+                    <div className="min-w-0">
+                      <span className="block text-[10px] text-text-muted">{t.patients.assignedDentist}</span>
+                      <span className="font-medium truncate block">{p.assignedDentist?.fullName || "—"}</span>
+                    </div>
+                    <div className="min-w-0">
+                      <span className="block text-[10px] text-text-muted">{t.patients.nextAppointment}</span>
+                      <span className="tabular-nums truncate block">
+                        {formatClinicDateTime(p.nextAppointmentAt, locale, clinicTz)}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <span className="block text-[10px] text-text-muted">{t.patients.balance}</span>
+                      <span className="font-semibold tabular-nums truncate block text-warning">
+                        {p.outstandingBalanceMinor === null
+                          ? "—"
+                          : formatMoneyMinor(p.outstandingBalanceMinor, currency, locale)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <Link href={`/patients/${p.id}`} prefetch={false} className="flex-1">
+                      <Button size="sm" variant="secondary" className="w-full">
+                        {t.dashboard.openAction}
+                      </Button>
+                    </Link>
+                    {can("patients:archive") && p.status !== "ARCHIVED" && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label={t.patients.archiveAction}
+                        title={t.patients.archiveAction}
+                        onClick={() => void handleArchive(p.id)}
+                      >
+                        <Archive className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+                </Card>
+              ))}
+            </div>
+
+            {/* Desktop Table (>= md) */}
+            <Card className="overflow-hidden">
+              <div className="max-md:hidden md:block overflow-x-auto">
+                <table className="w-full text-left text-xs">
                 <thead className="border-b border-border bg-surface-elevated text-[11px] font-semibold uppercase tracking-wide text-text-muted">
                   <tr>
                     <th className="px-4 py-3">{t.patients.fullName}</th>
@@ -399,6 +476,7 @@ export default function PatientsPage() {
                             <Button
                               size="sm"
                               variant="ghost"
+                              aria-label={t.patients.archiveAction}
                               title={t.patients.archiveAction}
                               onClick={() => void handleArchive(p.id)}
                             >
@@ -414,7 +492,7 @@ export default function PatientsPage() {
             </div>
 
             {/* Pagination */}
-            <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs text-text-muted">
+            <div className="flex items-center justify-between border-t border-border md:border-t px-4 py-3 text-xs text-text-muted">
               <span className="tabular-nums">
                 {t.patients.pageLabel} {page} / {totalPages}
               </span>
@@ -440,6 +518,7 @@ export default function PatientsPage() {
               </div>
             </div>
           </Card>
+          </div>
         )}
       </div>
 
@@ -469,7 +548,7 @@ export default function PatientsPage() {
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-text-secondary">
                 {t.patients.firstName} *
@@ -484,7 +563,7 @@ export default function PatientsPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-text-secondary">
                 {t.patients.dob}
@@ -499,7 +578,7 @@ export default function PatientsPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-text-secondary">
                 {t.patients.email}
@@ -521,7 +600,7 @@ export default function PatientsPage() {
             <Input value={address} onChange={(e) => setAddress(e.target.value)} />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-text-secondary">
                 {t.patients.assignedDentist}
@@ -546,13 +625,13 @@ export default function PatientsPage() {
                 value={preferredLanguage}
                 onChange={(e) => setPreferredLanguage(e.target.value as "bs" | "en")}
               >
-                <option value="bs">Bosanski (bs)</option>
-                <option value="en">English (en)</option>
+                <option value="bs">{t.patients.localeOptionBs}</option>
+                <option value="en">{t.patients.localeOptionEn}</option>
               </Select>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-text-secondary">
                 {t.patients.emergencyContact}

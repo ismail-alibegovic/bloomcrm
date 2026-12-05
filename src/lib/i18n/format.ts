@@ -1,4 +1,3 @@
-import { toZonedTime } from "date-fns-tz";
 import type { AppLocale } from "@/config/brand";
 
 export const DEFAULT_CLINIC_TIMEZONE = "Europe/Sarajevo";
@@ -56,23 +55,72 @@ const MONTHS_SHORT_EN = [
   "Dec",
 ] as const;
 
-function toValidZonedDate(input: Date | string, timeZone = DEFAULT_CLINIC_TIMEZONE): Date | null {
+const EN_WEEKDAY_MAP: Record<string, number> = {
+  Sun: 0,
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6,
+};
+
+interface ZonedDateParts {
+  year: number;
+  month: number; // 1-12
+  day: number; // 1-31
+  weekdayIndex: number; // 0-6
+  hour: string;
+  minute: string;
+  date: Date;
+  resolvedTimeZone: string;
+}
+
+function getZonedDateParts(
+  input: Date | string,
+  timeZone = DEFAULT_CLINIC_TIMEZONE,
+): ZonedDateParts | null {
   const d = typeof input === "string" ? new Date(input) : input;
   if (Number.isNaN(d.getTime())) return null;
+
+  const resolve = (tz: string) => {
+    const formatter = new Intl.DateTimeFormat("en-GB", {
+      timeZone: tz,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+    const parts = formatter.formatToParts(d);
+    const get = (type: Intl.DateTimeFormatPartTypes) =>
+      parts.find((p) => p.type === type)?.value ?? "";
+    const rawHour = get("hour");
+    return {
+      year: Number(get("year")),
+      month: Number(get("month")),
+      day: Number(get("day")),
+      weekdayIndex: EN_WEEKDAY_MAP[get("weekday")] ?? 0,
+      hour: rawHour === "24" ? "00" : rawHour.padStart(2, "0"),
+      minute: get("minute").padStart(2, "0"),
+      date: d,
+      resolvedTimeZone: tz,
+    };
+  };
+
   try {
-    return toZonedTime(d, timeZone || DEFAULT_CLINIC_TIMEZONE);
+    return resolve(timeZone || DEFAULT_CLINIC_TIMEZONE);
   } catch {
-    return toZonedTime(d, DEFAULT_CLINIC_TIMEZONE);
+    return resolve(DEFAULT_CLINIC_TIMEZONE);
   }
 }
 
 export function getClinicDateKey(input: Date | string, timeZone = DEFAULT_CLINIC_TIMEZONE): string {
-  const z = toValidZonedDate(input, timeZone);
-  if (!z) return "";
-  const y = z.getFullYear();
-  const m = String(z.getMonth() + 1).padStart(2, "0");
-  const d = String(z.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+  const p = getZonedDateParts(input, timeZone);
+  if (!p) return "";
+  return `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
 }
 
 export function formatClinicDate(
@@ -81,15 +129,19 @@ export function formatClinicDate(
   timeZone = DEFAULT_CLINIC_TIMEZONE,
 ): string {
   if (!input) return "—";
-  const z = toValidZonedDate(input, timeZone);
-  if (!z) return "—";
-  const dd = String(z.getDate()).padStart(2, "0");
-  const mm = String(z.getMonth() + 1).padStart(2, "0");
-  const yyyy = z.getFullYear();
+  const p = getZonedDateParts(input, timeZone);
+  if (!p) return "—";
+  const dd = String(p.day).padStart(2, "0");
+  const mm = String(p.month).padStart(2, "0");
   if (locale === "bs") {
-    return `${dd}.${mm}.${yyyy}.`;
+    return `${dd}.${mm}.${p.year}.`;
   }
-  return `${MONTHS_SHORT_EN[z.getMonth()]} ${z.getDate()}, ${yyyy}`;
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: p.resolvedTimeZone,
+  }).format(p.date);
 }
 
 export function formatClinicWeekdayDate(
@@ -97,9 +149,9 @@ export function formatClinicWeekdayDate(
   locale: AppLocale,
   timeZone = DEFAULT_CLINIC_TIMEZONE,
 ): string {
-  const z = toValidZonedDate(input, timeZone);
-  if (!z) return "—";
-  const dayName = locale === "bs" ? WEEKDAYS_BS[z.getDay()] : WEEKDAYS_EN[z.getDay()];
+  const p = getZonedDateParts(input, timeZone);
+  if (!p) return "—";
+  const dayName = locale === "bs" ? WEEKDAYS_BS[p.weekdayIndex] : WEEKDAYS_EN[p.weekdayIndex];
   return `${dayName}, ${formatClinicDate(input, locale, timeZone)}`;
 }
 
@@ -108,10 +160,11 @@ export function formatClinicWeekdayMonth(
   locale: AppLocale,
   timeZone = DEFAULT_CLINIC_TIMEZONE,
 ): string {
-  const z = toValidZonedDate(input, timeZone);
-  if (!z) return "—";
-  const dayName = locale === "bs" ? WEEKDAYS_BS[z.getDay()] : WEEKDAYS_EN[z.getDay()];
-  const monthName = locale === "bs" ? MONTHS_SHORT_BS[z.getMonth()] : MONTHS_SHORT_EN[z.getMonth()];
+  const p = getZonedDateParts(input, timeZone);
+  if (!p) return "—";
+  const dayName = locale === "bs" ? WEEKDAYS_BS[p.weekdayIndex] : WEEKDAYS_EN[p.weekdayIndex];
+  const monthIdx = Math.max(0, Math.min(11, p.month - 1));
+  const monthName = locale === "bs" ? MONTHS_SHORT_BS[monthIdx] : MONTHS_SHORT_EN[monthIdx];
   return `${dayName}, ${monthName}`;
 }
 
@@ -128,11 +181,9 @@ export function formatClinicTime(
   timeZone = DEFAULT_CLINIC_TIMEZONE,
 ): string {
   if (!input) return "—";
-  const z = toValidZonedDate(input, timeZone);
-  if (!z) return "—";
-  const hh = String(z.getHours()).padStart(2, "0");
-  const mm = String(z.getMinutes()).padStart(2, "0");
-  return `${hh}:${mm}`;
+  const p = getZonedDateParts(input, timeZone);
+  if (!p) return "—";
+  return `${p.hour}:${p.minute}`;
 }
 
 export function formatClinicDateTime(
@@ -152,20 +203,78 @@ export function formatShortMonth(monthIndex0To11: number, locale: AppLocale): st
   return locale === "bs" ? MONTHS_SHORT_BS[idx] : MONTHS_SHORT_EN[idx];
 }
 
-export function formatAppointmentCount(count: number, locale: AppLocale): string {
+export function formatNumber(
+  value: number,
+  locale: AppLocale,
+  options?: Intl.NumberFormatOptions,
+): string {
+  const intlLocale = locale === "bs" ? "de-DE" : "en-US";
+  return new Intl.NumberFormat(intlLocale, options).format(value);
+}
+
+const pluralRulesCache = new Map<AppLocale, Intl.PluralRules>();
+
+function getPluralCategory(count: number, locale: AppLocale): Intl.LDMLPluralRule {
+  let pr = pluralRulesCache.get(locale);
+  if (!pr) {
+    pr = new Intl.PluralRules(locale === "bs" ? "bs" : "en");
+    pluralRulesCache.set(locale, pr);
+  }
+  return pr.select(count);
+}
+
+export function formatPlural(
+  count: number,
+  locale: AppLocale,
+  forms: {
+    bs: { one: string; few: string; other: string };
+    en: { one: string; other: string };
+  },
+): string {
   const n = Math.max(0, Math.trunc(count));
+  const cat = getPluralCategory(n, locale);
   if (locale === "en") {
-    return n === 1 ? "1 appointment" : `${n} appointments`;
+    const word = cat === "one" ? forms.en.one : forms.en.other;
+    return `${formatNumber(n, locale)} ${word}`;
   }
-  const mod100 = n % 100;
-  const mod10 = n % 10;
-  if (mod10 === 1 && mod100 !== 11) {
-    return `${n} termin`;
-  }
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
-    return `${n} termina`;
-  }
-  return `${n} termina`;
+  const word =
+    cat === "one" ? forms.bs.one : cat === "few" ? forms.bs.few : forms.bs.other;
+  return `${formatNumber(n, locale)} ${word}`;
+}
+
+export function formatAppointmentCount(count: number, locale: AppLocale): string {
+  return formatPlural(count, locale, {
+    bs: { one: "termin", few: "termina", other: "termina" },
+    en: { one: "appointment", other: "appointments" },
+  });
+}
+
+export function formatPatientCount(count: number, locale: AppLocale): string {
+  return formatPlural(count, locale, {
+    bs: { one: "pacijent", few: "pacijenta", other: "pacijenata" },
+    en: { one: "patient", other: "patients" },
+  });
+}
+
+export function formatItemCount(count: number, locale: AppLocale): string {
+  return formatPlural(count, locale, {
+    bs: { one: "stavka", few: "stavke", other: "stavki" },
+    en: { one: "item", other: "items" },
+  });
+}
+
+export function formatVisitCount(count: number, locale: AppLocale): string {
+  return formatPlural(count, locale, {
+    bs: { one: "posjeta", few: "posjete", other: "posjeta" },
+    en: { one: "visit", other: "visits" },
+  });
+}
+
+export function formatFilterCount(count: number, locale: AppLocale): string {
+  return formatPlural(count, locale, {
+    bs: { one: "filter", few: "filtera", other: "filtera" },
+    en: { one: "filter", other: "filters" },
+  });
 }
 
 export function formatDurationMinutes(minutes: number): string {
@@ -173,6 +282,6 @@ export function formatDurationMinutes(minutes: number): string {
 }
 
 export function formatDayNumber(input: Date | string, timeZone = DEFAULT_CLINIC_TIMEZONE): string {
-  const z = toValidZonedDate(input, timeZone);
-  return z ? String(z.getDate()) : "";
+  const p = getZonedDateParts(input, timeZone);
+  return p ? String(p.day) : "";
 }

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useI18n } from "@/lib/i18n/I18nProvider";
+import { translateApiError } from "@/lib/i18n/api-errors";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
@@ -65,7 +66,7 @@ export default function TeamPage() {
     });
     const d = await res.json();
     if (!res.ok) {
-      toast.error(d.error || t.common.errorLoad);
+      toast.error(translateApiError(d.error, t));
       return;
     }
     toast.success(t.team.addMember);
@@ -86,14 +87,14 @@ export default function TeamPage() {
       void load();
     } else {
       const d = await res.json();
-      toast.error(d.error || t.common.errorLoad);
+      toast.error(translateApiError(d.error, t));
     }
   };
 
   return (
     <AppShell>
       <div className="mx-auto max-w-[1440px] space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-display text-xl font-bold text-text-primary">{t.team.title}</h1>
           {can("team:manage") && (
             <Button size="md" onClick={() => setAddOpen(true)}>
@@ -110,8 +111,47 @@ export default function TeamPage() {
         ) : team.length === 0 ? (
           <EmptyState icon={UserPlus} title={t.common.noData} />
         ) : (
-          <Card className="overflow-hidden">
-            <div className="overflow-x-auto">
+          <>
+            {/* Mobile Team Cards (< md) */}
+            <div className="md:hidden space-y-2.5">
+              {team.map((m) => (
+                <Card key={m.membershipId} className="p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Avatar name={m.fullName} color={m.profile?.color} size="sm" />
+                      <div className="min-w-0">
+                        <p className="font-semibold text-sm text-text-primary truncate">{m.fullName}</p>
+                        <p className="text-xs text-text-muted truncate">{m.email}</p>
+                        {m.profile?.specialty && (
+                          <p className="text-[11px] text-text-muted truncate">{m.profile.specialty}</p>
+                        )}
+                      </div>
+                    </div>
+                    <Badge tone={m.isActive ? "success" : "warning"}>
+                      {m.isActive ? t.team.active : t.team.inactive}
+                    </Badge>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <Badge tone="primary">
+                      {t.team.roles[m.role as keyof typeof t.team.roles] || m.role}
+                    </Badge>
+                    {can("team:manage") && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => void handleToggleActive(m)}
+                      >
+                        {m.isActive ? t.team.deactivateAction : t.team.activateAction}
+                      </Button>
+                    )}
+                  </div>
+                </Card>
+              ))}
+            </div>
+
+            {/* Desktop Table (>= md) */}
+            <Card className="max-md:hidden md:block overflow-hidden">
+              <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-border bg-surface-elevated text-[11px] font-semibold uppercase text-text-muted">
                   <tr>
@@ -154,7 +194,7 @@ export default function TeamPage() {
                             variant="secondary"
                             onClick={() => void handleToggleActive(m)}
                           >
-                            {m.isActive ? t.team.inactive : t.team.active}
+                            {m.isActive ? t.team.deactivateAction : t.team.activateAction}
                           </Button>
                         )}
                       </td>
@@ -164,40 +204,66 @@ export default function TeamPage() {
               </table>
             </div>
           </Card>
+          </>
         )}
       </div>
 
       <Modal open={addOpen} onClose={() => setAddOpen(false)} title={t.team.addMember}>
         <form onSubmit={handleAdd} className="space-y-3">
-          <Input
-            required
-            placeholder={t.patients.fullName}
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-          />
-          <Input
-            type="email"
-            required
-            placeholder={t.patients.email}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <Input
-            type="password"
-            required
-            minLength={8}
-            placeholder={t.auth.password}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <Select value={role} onChange={(e) => setRole(e.target.value)}>
-            {Object.entries(t.team.roles).map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
-              </option>
-            ))}
-          </Select>
-          <Input placeholder="Title (e.g. Dr. med. dent.)" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <div>
+            <label className="mb-1 block text-xs font-medium text-text-secondary">
+              {t.patients.fullName} *
+            </label>
+            <Input
+              required
+              placeholder={t.patients.fullName}
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-text-secondary">
+              {t.patients.email} *
+            </label>
+            <Input
+              type="email"
+              required
+              placeholder={t.patients.email}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-text-secondary">
+              {t.auth.password} *
+            </label>
+            <Input
+              type="password"
+              required
+              minLength={8}
+              placeholder={t.auth.password}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-text-secondary">
+              {t.team.role}
+            </label>
+            <Select value={role} onChange={(e) => setRole(e.target.value)}>
+              {Object.entries(t.team.roles).map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-text-secondary">
+              {t.team.titleLabel}
+            </label>
+            <Input placeholder={t.team.titlePlaceholder} value={title} onChange={(e) => setTitle(e.target.value)} />
+          </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => setAddOpen(false)}>
               {t.common.cancel}

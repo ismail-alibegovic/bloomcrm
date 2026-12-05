@@ -15,7 +15,7 @@ test.describe("Dentora E2E Workflows & Visual QA", () => {
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "01-login-1440.png"), fullPage: true });
 
     // Quick-fill Dr. Emina Hadžić and submit
-    await page.getByText("Dr. Emina Hadžić (Owner / Dentist · Osmijeh)").click();
+    await page.getByRole("button", { name: /Dr\. Emina Hadžić/i }).click();
     await page.getByRole("button", { type: "submit" } as never).click().catch(async () => {
       await page.locator('button[type="submit"]').click();
     });

@@ -28,6 +28,7 @@ import {
   formatClinicWeekdayMonth,
   formatDayNumber,
   formatDurationMinutes,
+  formatNumber,
   formatShortMonth,
 } from "@/lib/i18n/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -321,7 +322,7 @@ export default function DashboardPage() {
       revenue: revMajor,
       paid: Math.round(m.paidMinor / 100),
       isHighlight: idx === rawTrend.length - 1 || (revMajor === maxRevenue && revMajor > 0),
-      pillLabel: `${revMajor.toLocaleString(locale === "bs" ? "de-DE" : "en-US")} ${currency}`,
+      pillLabel: `${formatNumber(revMajor, locale)} ${currency}`,
     };
   });
 
@@ -352,7 +353,7 @@ export default function DashboardPage() {
         {/* ROW 1: Large Greeting + Date Pill + 3 Pill CTAs (Left) & 3 KPI Cards (Right) */}
         <div className="grid gap-5 lg:grid-cols-12 items-end min-w-0">
           <div className="lg:col-span-7 space-y-4 min-w-0">
-            <h1 className="font-display text-3xl sm:text-[40px] font-normal tracking-[-0.03em] text-text-primary leading-[1.12]">
+            <h1 className="font-display text-2xl sm:text-[40px] font-normal tracking-[-0.03em] text-text-primary leading-[1.14] break-words">
               {t.dashboard.welcomeBack} {firstNameShort}!
             </h1>
 
@@ -439,7 +440,7 @@ export default function DashboardPage() {
                       </Badge>
                     ) : (
                       <span className="text-[10px] font-medium text-text-muted">
-                        30d
+                        {t.dashboard.short30d}
                       </span>
                     )}
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-oak-subtle text-[#5C4529]">
@@ -459,7 +460,7 @@ export default function DashboardPage() {
                 <Card className="p-5 flex flex-col justify-between min-h-[144px]">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[10px] font-medium text-text-muted">
-                      30d
+                      {t.dashboard.short30d}
                     </span>
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-olive-soft text-primary">
                       <ClipboardCheck className="h-4 w-4" />
@@ -505,7 +506,7 @@ export default function DashboardPage() {
                     percent={data.kpis.completionRatePct}
                     totalVisits={data.kpis.totalVisits30d}
                     todayVisits={data.kpis.todayAppointments}
-                    visitsLabel={`${t.dashboard.visitsLabel} (30d)`}
+                    visitsLabel={`${t.dashboard.visitsLabel} (${t.dashboard.short30d})`}
                     todayLabel={t.dashboard.todayLabel}
                     deltaLabel={`${data.kpis.totalCompleted30d ?? 0}/${data.kpis.totalNonCancelled30d ?? data.kpis.totalVisits30d}`}
                     subtitle={t.dashboard.avgCompletionWeek}
@@ -655,7 +656,22 @@ export default function DashboardPage() {
                 </CardHeader>
                 <CardContent className="space-y-5">
                   <div className="space-y-1.5">
-                    <div className="flex items-center gap-1.5 text-[11px] text-text-muted">
+                    {/* Mobile clean legend */}
+                    <div className="flex sm:hidden flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-text-muted">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
+                        {t.dashboard.returningTwoPlus}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full bg-oak shrink-0" />
+                        {t.dashboard.singleVisitPatients}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full border border-border bg-olive-soft shrink-0" />
+                        {t.dashboard.noCompletedVisits}
+                      </span>
+                    </div>
+                    <div className="max-sm:hidden sm:flex items-center gap-1.5 text-[11px] text-text-muted">
                       <span className="truncate whitespace-nowrap" style={{ width: `${segRetW}%` }}>
                         {t.dashboard.returningTwoPlus}
                       </span>
@@ -766,7 +782,7 @@ export default function DashboardPage() {
                       </p>
                       <p className="text-[11px] text-text-muted truncate">{t.dashboard.newPatients30dLabel}</p>
                       <Badge tone="olive" className="mt-1.5 text-[10px] px-2 tabular-nums">
-                        +{data.kpis.newPatients30d ?? data.kpis.newPatientsThisMonth} · 30d
+                        +{data.kpis.newPatients30d ?? data.kpis.newPatientsThisMonth} · {t.dashboard.short30d}
                       </Badge>
                     </div>
                   </div>
@@ -805,14 +821,18 @@ export default function DashboardPage() {
 
                       {timelineAppts.map((appt, idx) => {
                         const offsetPct = Math.min(44, Math.max(4, idx * 12 + 6));
+                        const mobileOffsetPct = Math.min(18, idx * 6);
                         const isCompleted = appt.status === "COMPLETED";
                         return (
                           <div key={appt.id} className="relative flex items-center">
                             <Link
                               href={`/patients/${appt.patientId}`}
-                              style={{ marginLeft: `${offsetPct}%` }}
+                              style={{
+                                marginLeft: `${mobileOffsetPct}%`,
+                                ["--sm-ml" as string]: `${offsetPct}%`,
+                              }}
                               className={cn(
-                                "inline-flex items-center justify-between gap-3 rounded-full px-3.5 py-1.5 transition-colors max-w-[90%]",
+                                "sm:[margin-left:var(--sm-ml)] inline-flex items-center justify-between gap-2.5 sm:gap-3 rounded-full px-3 sm:px-3.5 py-1.5 transition-colors max-w-[92%] sm:max-w-[90%]",
                                 isCompleted
                                   ? "border border-border bg-olive-soft text-text-primary hover:bg-surface-elevated"
                                   : "bg-primary text-white hover:bg-primary-hover shadow-card",
@@ -952,6 +972,8 @@ export default function DashboardPage() {
                               <Button
                                 size="sm"
                                 variant="primary"
+                                aria-label={t.dashboard.completeAppointment}
+                                title={t.dashboard.completeAppointment}
                                 onClick={() => void handleQuickStatus(item.id, "COMPLETED")}
                               >
                                 <CheckCircle2 className="h-3.5 w-3.5" />
