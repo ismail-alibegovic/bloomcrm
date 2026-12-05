@@ -2,12 +2,14 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { BarChart3, Calendar, CheckCircle2, Clock, Layers, Receipt, Stethoscope } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { formatMoneyMinor } from "@/lib/money";
 import { formatNumber } from "@/lib/i18n/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader, SectionIconBadge, StatCard } from "@/components/ui/section-header";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 
 interface ReportsResponse {
@@ -49,14 +51,16 @@ export default function ReportsPage() {
   }, [load]);
 
   const currency = user?.clinicCurrency || "BAM";
+  const maxDentistCount = Math.max(1, ...(data?.dentistActivity.map((d) => d.count) ?? [1]));
 
   return (
     <AppShell>
       <div className="mx-auto max-w-[1440px] space-y-5">
-        <div>
-          <h1 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-text-primary">{t.nav.reports}</h1>
-          <p className="text-xs text-text-muted">{t.reports.subtitle}</p>
-        </div>
+        <PageHeader
+          icon={BarChart3}
+          title={t.nav.reports}
+          subtitle={t.reports.subtitle}
+        />
 
         {error && <ErrorState title={error} onRetry={load} retryLabel={t.common.retry} />}
 
@@ -65,38 +69,41 @@ export default function ReportsPage() {
         ) : (
           <>
             <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-              <Card className="p-4">
-                <p className="text-xs text-text-muted">{t.reports.appointmentsCount}</p>
-                <p className="mt-2 font-display text-2xl font-bold tabular-nums">
-                  {formatNumber(data.appointmentsSummary.total, locale)}
-                </p>
-              </Card>
-              <Card className="p-4">
-                <p className="text-xs text-text-muted">{t.dashboard.billedTotal}</p>
-                <p className="mt-2 font-display text-xl font-bold tabular-nums">
-                  {formatMoneyMinor(data.financialSummary.billedMinor, currency, locale)}
-                </p>
-              </Card>
-              <Card className="p-4">
-                <p className="text-xs text-text-muted">{t.dashboard.collectedTotal}</p>
-                <p className="mt-2 font-display text-xl font-bold tabular-nums text-success">
-                  {formatMoneyMinor(data.financialSummary.collectedMinor, currency, locale)}
-                </p>
-              </Card>
-              <Card className="p-4">
-                <p className="text-xs text-text-muted">{t.dashboard.outstandingTotal}</p>
-                <p className="mt-2 font-display text-xl font-bold tabular-nums text-warning">
-                  {formatMoneyMinor(data.financialSummary.outstandingMinor, currency, locale)}
-                </p>
-              </Card>
+              <StatCard
+                icon={Calendar}
+                tone="primary"
+                label={t.reports.appointmentsCount}
+                value={formatNumber(data.appointmentsSummary.total, locale)}
+              />
+              <StatCard
+                icon={Receipt}
+                tone="oak"
+                label={t.dashboard.billedTotal}
+                value={formatMoneyMinor(data.financialSummary.billedMinor, currency, locale)}
+              />
+              <StatCard
+                icon={CheckCircle2}
+                tone="success"
+                label={t.dashboard.collectedTotal}
+                value={formatMoneyMinor(data.financialSummary.collectedMinor, currency, locale)}
+                valueClassName="text-success"
+              />
+              <StatCard
+                icon={Clock}
+                tone="warning"
+                label={t.dashboard.outstandingTotal}
+                value={formatMoneyMinor(data.financialSummary.outstandingMinor, currency, locale)}
+                valueClassName="text-warning"
+              />
             </div>
 
             <div className="grid gap-5 lg:grid-cols-2">
               <Card className="min-w-0">
                 <CardHeader>
                   <CardTitle>{t.dashboard.chairsLabel}</CardTitle>
+                  <SectionIconBadge icon={Layers} tone="primary" />
                 </CardHeader>
-                <CardContent className="h-64 min-w-0">
+                <CardContent className="h-72 min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={data.chairUtilization} barSize={36}>
                       <XAxis dataKey="name" fontSize={11} axisLine={false} tickLine={false} stroke="#697064" />
@@ -113,7 +120,7 @@ export default function ReportsPage() {
                           fontSize: "12px",
                         }}
                       />
-                      <Bar dataKey="count" fill="#65744D" radius={[8, 8, 2, 2]} isAnimationActive={false} />
+                      <Bar dataKey="count" fill="#65744D" radius={[10, 10, 4, 4]} isAnimationActive={false} />
                     </BarChart>
                   </ResponsiveContainer>
                 </CardContent>
@@ -122,8 +129,9 @@ export default function ReportsPage() {
               <Card className="min-w-0">
                 <CardHeader>
                   <CardTitle>{t.dashboard.treatmentDistribution}</CardTitle>
+                  <SectionIconBadge icon={Stethoscope} tone="oak" />
                 </CardHeader>
-                <CardContent className="h-64 min-w-0">
+                <CardContent className="h-72 min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={data.serviceBreakdown.slice(0, 7).map((s) => ({
@@ -146,12 +154,45 @@ export default function ReportsPage() {
                           fontSize: "12px",
                         }}
                       />
-                      <Bar dataKey="count" fill="#B99870" radius={[8, 8, 2, 2]} isAnimationActive={false} />
+                      <Bar dataKey="count" fill="#B99870" radius={[10, 10, 4, 4]} isAnimationActive={false} />
                     </BarChart>
                   </ResponsiveContainer>
                 </CardContent>
               </Card>
             </div>
+
+            {data.dentistActivity.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>{t.reports.dentistActivity}</CardTitle>
+                  <SectionIconBadge icon={Stethoscope} tone="primary" />
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {data.dentistActivity.map((d) => {
+                    const widthPct = Math.round((d.count / maxDentistCount) * 100);
+                    return (
+                      <div key={d.name} className="space-y-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-text-primary">{d.name}</span>
+                          <span className="tabular-nums text-text-muted">
+                            <strong className="font-semibold text-primary">
+                              {formatNumber(d.completed, locale)}
+                            </strong>{" "}
+                            / {formatNumber(d.count, locale)} {t.reports.completedOfTotal}
+                          </span>
+                        </div>
+                        <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-elevated">
+                          <div
+                            className="h-full rounded-full bg-primary transition-all"
+                            style={{ width: `${Math.max(4, widthPct)}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </CardContent>
+              </Card>
+            )}
           </>
         )}
       </div>

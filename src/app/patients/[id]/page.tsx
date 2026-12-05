@@ -16,11 +16,15 @@ import {
   FileText,
   FolderOpen,
   Lock,
+  Mail,
+  MapPin,
+  Phone,
   Plus,
   Printer,
   Stethoscope,
   Trash2,
   Upload,
+  User,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
@@ -35,6 +39,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { AppointmentStatusBadge, Badge, StatusBadge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
+import { SectionIconBadge } from "@/components/ui/section-header";
 import { Avatar, EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import type { OdontogramSnapshot } from "@/lib/odontogram/snapshot";
 import type { RevisionSummary } from "@/components/odontogram/DentoraOdontogramAdapter";
@@ -721,13 +726,13 @@ export default function PatientProfilePage() {
         ) : (
           <>
             {/* Persistent Patient Header */}
-            <Card className="p-5">
+            <Card className="p-5 sm:p-6">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex items-start gap-4">
+                <div className="flex items-start gap-4 min-w-0">
                   <Avatar name={`${patient.firstName} ${patient.lastName}`} size="lg" />
-                  <div className="space-y-1">
+                  <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h1 className="font-display text-xl font-bold text-text-primary">
+                      <h1 className="font-display text-2xl sm:text-[26px] font-medium tracking-[-0.02em] text-text-primary leading-tight">
                         {patient.firstName} {patient.lastName}
                       </h1>
                       <Badge tone="neutral">{patient.patientNumber}</Badge>
@@ -739,38 +744,59 @@ export default function PatientProfilePage() {
                         }
                       />
                       {age !== null && (
-                        <span className="text-xs text-text-muted">
+                        <span className="rounded-full bg-canvas border border-border-subtle px-2.5 py-0.5 text-[11px] font-medium text-text-muted tabular-nums">
                           {age} {t.patients.ageYears}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-text-secondary">
-                      {patient.phone}
-                      {patient.email ? ` · ${patient.email}` : ""}
-                      {patient.city ? ` · ${patient.city}` : ""}
-                      {patient.assignedDentist
-                        ? ` · ${t.patients.assignedDentist}: ${patient.assignedDentist.fullName}`
-                        : ""}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-text-secondary">
+                      <span className="inline-flex items-center gap-1.5 tabular-nums">
+                        <Phone className="h-3.5 w-3.5 text-text-muted shrink-0" />
+                        {patient.phone}
+                      </span>
+                      {patient.email && (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Mail className="h-3.5 w-3.5 text-text-muted shrink-0" />
+                          {patient.email}
+                        </span>
+                      )}
+                      {patient.city && (
+                        <span className="inline-flex items-center gap-1.5">
+                          <MapPin className="h-3.5 w-3.5 text-text-muted shrink-0" />
+                          {patient.city}
+                        </span>
+                      )}
+                      {patient.assignedDentist && (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Stethoscope className="h-3.5 w-3.5 text-primary shrink-0" />
+                          <span>
+                            {t.patients.assignedDentist}:{" "}
+                            <strong className="font-medium text-text-primary">
+                              {patient.assignedDentist.fullName}
+                            </strong>
+                          </span>
+                        </span>
+                      )}
+                    </div>
                     {can("medical_history:read") && patient.medicalHistory?.clinicalAlertBanner && (
-                      <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-danger/30 bg-danger-subtle px-3 py-0.5 text-xs font-semibold text-danger">
-                        <AlertTriangle className="h-3.5 w-3.5" />
+                      <div className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-danger/30 bg-danger-subtle px-3 py-1 text-xs font-semibold text-danger">
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                         <span>{patient.medicalHistory.clinicalAlertBanner}</span>
                       </div>
                     )}
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   {can("patients:write") && (
-                    <Button size="sm" variant="secondary" onClick={() => setEditOpen(true)}>
+                    <Button size="pill-sm" variant="secondary" onClick={() => setEditOpen(true)}>
                       <Edit3 className="h-3.5 w-3.5" />
                       {t.common.edit}
                     </Button>
                   )}
                   {can("appointments:write") && (
                     <Link href="/calendar?new=1">
-                      <Button size="sm" variant="secondary">
+                      <Button size="pill-sm" variant="secondary">
                         <Calendar className="h-3.5 w-3.5" />
                         {t.topbar.newAppointment}
                       </Button>
@@ -778,7 +804,7 @@ export default function PatientProfilePage() {
                   )}
                   {can("clinical_notes:write") && (
                     <Button
-                      size="sm"
+                      size="pill-sm"
                       variant="primary"
                       onClick={() => {
                         setActiveTab("clinical");
@@ -793,24 +819,26 @@ export default function PatientProfilePage() {
               </div>
 
               {/* Navigation Tabs */}
-              <div className="mt-5 flex gap-1 overflow-x-auto border-t border-border pt-3 pb-0.5">
-                {visibleTabs
-                  .filter((tb) => tb.allowed)
-                  .map((tb) => (
-                    <button
-                      key={tb.id}
-                      type="button"
-                      onClick={() => setActiveTab(tb.id)}
-                      className={cn(
-                        "min-h-[44px] sm:min-h-0 rounded-control px-3.5 py-2 sm:py-1.5 text-xs whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
-                        activeTab === tb.id
-                          ? "bg-olive-soft font-semibold text-text-primary"
-                          : "font-medium text-text-secondary hover:bg-surface-elevated hover:text-text-primary",
-                      )}
-                    >
-                      {tb.label}
-                    </button>
-                  ))}
+              <div className="mt-5 border-t border-border pt-3.5">
+                <div className="flex w-full sm:w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-surface-elevated/85 p-1">
+                  {visibleTabs
+                    .filter((tb) => tb.allowed)
+                    .map((tb) => (
+                      <button
+                        key={tb.id}
+                        type="button"
+                        onClick={() => setActiveTab(tb.id)}
+                        className={cn(
+                          "min-h-[40px] sm:min-h-0 rounded-full px-3.5 py-2 sm:py-1.5 text-xs whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+                          activeTab === tb.id
+                            ? "bg-ink font-medium text-white shadow-card"
+                            : "font-medium text-text-secondary hover:bg-surface hover:text-text-primary",
+                        )}
+                      >
+                        {tb.label}
+                      </button>
+                    ))}
+                </div>
               </div>
             </Card>
 
@@ -820,35 +848,40 @@ export default function PatientProfilePage() {
                 <Card className="lg:col-span-4">
                   <CardHeader>
                     <CardTitle>{t.patients.tabs.overview}</CardTitle>
+                    <SectionIconBadge icon={User} tone="primary" />
                   </CardHeader>
                   <CardContent className="space-y-3 text-xs">
-                    <div className="flex justify-between">
-                      <span className="text-text-muted">{t.patients.dob}</span>
-                      <span className="font-medium tabular-nums">
-                        {formatClinicDate(patient.dateOfBirth, locale, clinicTz)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-text-muted">{t.patients.address}</span>
-                      <span className="font-medium">{patient.address || "—"}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-text-muted">{t.patients.emergencyContact}</span>
-                      <span className="font-medium">
-                        {patient.emergencyContactName || "—"}{" "}
-                        {patient.emergencyContactPhone ? `(${patient.emergencyContactPhone})` : ""}
-                      </span>
+                    <div className="divide-y divide-border-subtle">
+                      <div className="flex justify-between py-2.5 first:pt-0">
+                        <span className="text-text-muted">{t.patients.dob}</span>
+                        <span className="font-medium tabular-nums text-text-primary">
+                          {formatClinicDate(patient.dateOfBirth, locale, clinicTz)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between gap-4 py-2.5">
+                        <span className="text-text-muted shrink-0">{t.patients.address}</span>
+                        <span className="font-medium text-right text-text-primary">
+                          {patient.address || "—"}
+                        </span>
+                      </div>
+                      <div className="flex justify-between gap-4 py-2.5">
+                        <span className="text-text-muted shrink-0">{t.patients.emergencyContact}</span>
+                        <span className="font-medium text-right text-text-primary">
+                          {patient.emergencyContactName || "—"}{" "}
+                          {patient.emergencyContactPhone ? `(${patient.emergencyContactPhone})` : ""}
+                        </span>
+                      </div>
                     </div>
                     {can("billing:read") && (
-                      <div className="flex justify-between border-t border-border pt-3">
-                        <span className="text-text-muted">{t.patients.balance}</span>
-                        <span className="font-bold tabular-nums text-warning">
+                      <div className="flex items-center justify-between rounded-panel border border-oak/25 bg-oak-subtle/60 px-3.5 py-2.5">
+                        <span className="text-text-secondary font-medium">{t.patients.balance}</span>
+                        <span className="font-display text-base font-semibold tabular-nums text-warning">
                           {formatMoneyMinor(totalBalanceMinor, currency, locale)}
                         </span>
                       </div>
                     )}
                     {patient.administrativeNotes && (
-                      <div className="rounded-control bg-surface-elevated p-2.5 text-text-secondary">
+                      <div className="rounded-panel border border-border-subtle bg-canvas/70 p-3 text-text-secondary">
                         {patient.administrativeNotes}
                       </div>
                     )}
@@ -858,20 +891,24 @@ export default function PatientProfilePage() {
                 <Card className="lg:col-span-8">
                   <CardHeader>
                     <CardTitle>{t.patients.tabs.appointments}</CardTitle>
+                    <SectionIconBadge icon={Calendar} tone="oak" />
                   </CardHeader>
                   <CardContent>
                     {patient.appointments.length === 0 ? (
-                      <EmptyState title={t.common.noData} />
+                      <EmptyState icon={Calendar} title={t.common.noData} />
                     ) : (
-                      <div className="divide-y divide-border">
+                      <div className="space-y-2">
                         {patient.appointments.slice(0, 6).map((a) => (
-                          <div key={a.id} className="flex items-center justify-between py-2.5 text-xs">
-                            <div>
+                          <div
+                            key={a.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-panel border border-border-subtle bg-canvas/50 px-4 py-3 text-xs"
+                          >
+                            <div className="min-w-0">
                               <p className="font-semibold text-text-primary">
                                 {formatClinicDateTime(a.startTime, locale, clinicTz)} ·{" "}
                                 {locale === "bs" ? a.service?.nameBs : a.service?.nameEn}
                               </p>
-                              <p className="text-text-muted">
+                              <p className="mt-0.5 text-text-muted">
                                 {a.dentist.fullName} · {a.chair.name}
                               </p>
                             </div>
@@ -1118,7 +1155,7 @@ export default function PatientProfilePage() {
 
                     {can("medical_history:write") && (
                       <div className="flex justify-end">
-                        <Button type="submit" disabled={savingMh}>
+                        <Button type="submit" size="pill" disabled={savingMh}>
                           {savingMh ? t.common.loading : t.medicalHistory.save}
                         </Button>
                       </div>
@@ -1174,7 +1211,7 @@ export default function PatientProfilePage() {
                     <p className="text-xs text-text-muted">{t.clinicalNotes.immutableHint}</p>
                   </div>
                   {can("clinical_notes:write") && (
-                    <Button size="sm" onClick={() => setNoteModalOpen(true)}>
+                    <Button size="pill-sm" onClick={() => setNoteModalOpen(true)}>
                       <Plus className="h-4 w-4" />
                       {t.clinicalNotes.newNote}
                     </Button>
@@ -1205,7 +1242,7 @@ export default function PatientProfilePage() {
                           <div className="flex items-center gap-2">
                             {note.status === "DRAFT" && can("clinical_notes:finalize") && (
                               <Button
-                                size="sm"
+                                size="pill-sm"
                                 variant="primary"
                                 onClick={() => void handleFinalizeExistingNote(note.id)}
                               >
@@ -1215,7 +1252,7 @@ export default function PatientProfilePage() {
                             )}
                             {note.status === "FINALIZED" && can("clinical_notes:finalize") && (
                               <Button
-                                size="sm"
+                                size="pill-sm"
                                 variant="secondary"
                                 onClick={() => setAmendNoteId(note.id)}
                               >
@@ -1290,7 +1327,7 @@ export default function PatientProfilePage() {
                   </h2>
                   {can("treatment_plans:write") && (
                     <Button
-                      size="sm"
+                      size="pill-sm"
                       onClick={() => {
                         setPlanName(t.treatmentPlans.defaultPlanName);
                         setPlanModalOpen(true);
@@ -1322,14 +1359,14 @@ export default function PatientProfilePage() {
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
                             <Link href={`/patients/${patient.id}/treatment-plans/${plan.id}/print`}>
-                              <Button size="sm" variant="secondary">
+                              <Button size="pill-sm" variant="secondary">
                                 <Printer className="h-3.5 w-3.5" />
                                 {t.treatmentPlans.printPlan}
                               </Button>
                             </Link>
                             {can("treatment_plans:write") && (
                               <Button
-                                size="sm"
+                                size="pill-sm"
                                 variant="primary"
                                 onClick={() => {
                                   setItemModalPlanId(plan.id);
@@ -1511,7 +1548,7 @@ export default function PatientProfilePage() {
                   <CardTitle>{t.patients.tabs.appointments}</CardTitle>
                   {can("appointments:write") && (
                     <Link href="/calendar?new=1">
-                      <Button size="sm">
+                      <Button size="pill-sm">
                         <Plus className="h-4 w-4" />
                         {t.calendar.newAppointment}
                       </Button>
@@ -1557,7 +1594,7 @@ export default function PatientProfilePage() {
                     <p className="text-xs text-text-muted">{t.documents.privateStorageNote}</p>
                   </div>
                   {can("documents:write") && (
-                    <Button size="sm" onClick={() => setUploadOpen(true)}>
+                    <Button size="pill-sm" onClick={() => setUploadOpen(true)}>
                       <Upload className="h-4 w-4" />
                       {t.documents.uploadDocument}
                     </Button>
@@ -1586,7 +1623,7 @@ export default function PatientProfilePage() {
                         </p>
                         <div className="flex flex-wrap items-center gap-2 pt-1">
                           <Button
-                            size="sm"
+                            size="pill-sm"
                             variant="secondary"
                             onClick={() =>
                               setPreviewDoc({ id: doc.id, title: doc.title, mimeType: doc.mimeType })
@@ -1596,14 +1633,14 @@ export default function PatientProfilePage() {
                             {t.documents.preview}
                           </Button>
                           <a href={`/api/documents/${doc.id}/download`}>
-                            <Button size="sm" variant="subtle">
+                            <Button size="pill-sm" variant="subtle">
                               <Download className="h-3.5 w-3.5" />
                               {t.documents.download}
                             </Button>
                           </a>
                           {can("documents:delete") && (
                             <Button
-                              size="sm"
+                              size="icon-pill"
                               variant="ghost"
                               aria-label={t.documents.deleteDocument}
                               title={t.documents.deleteDocument}
@@ -1634,7 +1671,7 @@ export default function PatientProfilePage() {
                     <p className="text-xs text-text-muted">{t.billing.nonFiscalNotice}</p>
                   </div>
                   {can("billing:write") && (
-                    <Button size="sm" onClick={() => setInvoiceModalOpen(true)}>
+                    <Button size="pill-sm" onClick={() => setInvoiceModalOpen(true)}>
                       <Plus className="h-4 w-4" />
                       {t.billing.createInvoice}
                     </Button>
@@ -1664,14 +1701,14 @@ export default function PatientProfilePage() {
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
                             <Link href={`/patients/${patient.id}/invoices/${inv.id}/print`}>
-                              <Button size="sm" variant="secondary">
+                              <Button size="pill-sm" variant="secondary">
                                 <Printer className="h-3.5 w-3.5" />
                                 {t.billing.printStatement}
                               </Button>
                             </Link>
                             {can("billing:write") && inv.balanceMinor > 0 && inv.status !== "VOID" && (
                               <Button
-                                size="sm"
+                                size="pill-sm"
                                 variant="primary"
                                 onClick={() => {
                                   setPayInvoiceId(inv.id);

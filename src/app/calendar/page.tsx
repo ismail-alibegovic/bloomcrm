@@ -44,6 +44,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { AppointmentStatusBadge, Badge } from "@/components/ui/badge";
 import { Drawer, Modal } from "@/components/ui/modal";
+import { PageHeader } from "@/components/ui/section-header";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { cn } from "@/lib/utils";
 
@@ -621,74 +622,69 @@ export default function CalendarPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-[1440px] space-y-4">
+      <div className="mx-auto max-w-[1440px] space-y-5">
         {/* Header */}
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <h1 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-text-primary">
-              {t.calendar.title}
-            </h1>
-            <p className="text-xs text-text-muted">
-              {formatClinicWeekdayDate(anchorDate, locale, clinicTz)} ·{" "}
-              {formatAppointmentCount(appointments.length, locale)}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {/* View Mode Switcher */}
-            <div className="max-w-full overflow-x-auto">
-              <div className="inline-flex rounded-control border border-border bg-surface p-1">
-                {(["chairs", "doctors", "week", "month", "agenda"] as CalendarViewMode[]).map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => setView(mode)}
-                    className={cn(
-                      "min-h-[40px] sm:min-h-0 rounded-control px-3 py-1 text-xs whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
-                      view === mode
-                        ? "bg-olive-soft font-semibold text-text-primary"
-                        : "font-medium text-text-secondary hover:bg-surface-elevated hover:text-text-primary",
-                    )}
-                  >
-                    {t.calendar.views[mode]}
-                  </button>
-                ))}
+        <PageHeader
+          icon={CalendarIcon}
+          title={t.calendar.title}
+          subtitle={`${formatClinicWeekdayDate(anchorDate, locale, clinicTz)} · ${formatAppointmentCount(appointments.length, locale)}`}
+          actions={
+            <>
+              {/* Floating White Pill View Mode Switcher */}
+              <div className="max-w-full overflow-x-auto">
+                <div className="inline-flex rounded-full border border-border bg-surface p-1 shadow-card">
+                  {(["chairs", "doctors", "week", "month", "agenda"] as CalendarViewMode[]).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setView(mode)}
+                      className={cn(
+                        "min-h-[40px] sm:min-h-0 rounded-full px-3.5 py-1.5 text-xs whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+                        view === mode
+                          ? "bg-ink font-medium text-white shadow-card"
+                          : "font-medium text-text-secondary hover:bg-surface-elevated hover:text-text-primary",
+                      )}
+                    >
+                      {t.calendar.views[mode]}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
 
-            {can("appointments:write") && (
-              <>
-                <Button size="md" variant="secondary" onClick={() => setBlockOpen(true)}>
-                  <Ban className="h-3.5 w-3.5" />
-                  {t.calendar.blockTime}
-                </Button>
-                <Button
-                  size="md"
-                  variant="primary"
-                  onClick={() => handleOpenCreateAtSlot({ date: anchorDate })}
-                >
-                  <Plus className="h-4 w-4" />
-                  {t.calendar.newAppointment}
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
+              {can("appointments:write") && (
+                <>
+                  <Button size="pill-sm" variant="secondary" onClick={() => setBlockOpen(true)}>
+                    <Ban className="h-3.5 w-3.5" />
+                    {t.calendar.blockTime}
+                  </Button>
+                  <Button
+                    size="pill-sm"
+                    variant="primary"
+                    onClick={() => handleOpenCreateAtSlot({ date: anchorDate })}
+                  >
+                    <Plus className="h-4 w-4" />
+                    {t.calendar.newAppointment}
+                  </Button>
+                </>
+              )}
+            </>
+          }
+        />
 
         {/* Navigation & Grouped Filter Bar */}
-        <Card className="p-3.5 space-y-3">
+        <Card className="p-4 space-y-3">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
                 <Button
-                  size="sm"
+                  size="pill-sm"
                   variant="secondary"
                   onClick={() => setAnchorDate(new Date())}
                 >
                   {t.calendar.today}
                 </Button>
                 <Button
-                  size="icon"
+                  size="icon-pill"
                   variant="secondary"
                   aria-label={t.calendar.previousPeriod}
                   title={t.calendar.previousPeriod}
@@ -705,10 +701,10 @@ export default function CalendarPage() {
                   onChange={(e) => {
                     if (e.target.value) setAnchorDate(new Date(`${e.target.value}T10:00:00`));
                   }}
-                  className="w-40 sm:h-9 sm:text-xs"
+                  className="w-40 sm:h-9 sm:text-xs rounded-full bg-canvas/60 px-3.5"
                 />
                 <Button
-                  size="icon"
+                  size="icon-pill"
                   variant="secondary"
                   aria-label={t.calendar.nextPeriod}
                   title={t.calendar.nextPeriod}
@@ -723,7 +719,7 @@ export default function CalendarPage() {
               {/* Mobile / Tablet Grouped Filter Toggle (< xl) */}
               <div className="flex xl:hidden items-center gap-1.5">
                 <Button
-                  size="sm"
+                  size="pill-sm"
                   variant={hasActiveFilters || filtersOpen ? "subtle" : "secondary"}
                   aria-expanded={filtersOpen}
                   onClick={() => setFiltersOpen((prev) => !prev)}
@@ -738,7 +734,7 @@ export default function CalendarPage() {
                 </Button>
                 {hasActiveFilters && (
                   <Button
-                    size="sm"
+                    size="icon-pill"
                     variant="oak"
                     onClick={resetFilters}
                     aria-label={t.calendar.resetFilters}
@@ -757,13 +753,13 @@ export default function CalendarPage() {
               )}
             >
               <div className="relative sm:col-span-2 xl:col-span-1">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" />
                 <Input
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder={t.patients.searchPlaceholder}
                   aria-label={t.patients.searchPlaceholder}
-                  className="w-full xl:w-44 xl:h-8 pl-8 xl:text-xs"
+                  className="w-full xl:w-44 xl:h-9 pl-8 xl:text-xs rounded-full bg-canvas/60"
                 />
               </div>
 
@@ -771,7 +767,7 @@ export default function CalendarPage() {
                 value={filterDentistId}
                 onChange={(e) => setFilterDentistId(e.target.value)}
                 aria-label={t.calendar.dentist}
-                className="w-full xl:w-40 xl:h-8 xl:text-xs"
+                className="w-full xl:w-40 xl:h-9 xl:text-xs"
               >
                 <option value="">{t.calendar.allDentists}</option>
                 {dentists.map((d) => (
@@ -785,7 +781,7 @@ export default function CalendarPage() {
                 value={filterChairId}
                 onChange={(e) => setFilterChairId(e.target.value)}
                 aria-label={t.calendar.chair}
-                className="w-full xl:w-36 xl:h-8 xl:text-xs"
+                className="w-full xl:w-36 xl:h-9 xl:text-xs"
               >
                 <option value="">{t.calendar.allChairs}</option>
                 {chairs.map((c) => (
@@ -799,7 +795,7 @@ export default function CalendarPage() {
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
                 aria-label={t.calendar.status}
-                className="w-full xl:w-36 xl:h-8 xl:text-xs"
+                className="w-full xl:w-36 xl:h-9 xl:text-xs"
               >
                 <option value="">{t.calendar.allStatuses}</option>
                 {Object.entries(t.appointmentStatuses).map(([key, label]) => (
@@ -813,7 +809,7 @@ export default function CalendarPage() {
                 value={filterServiceId}
                 onChange={(e) => setFilterServiceId(e.target.value)}
                 aria-label={t.calendar.service}
-                className="w-full xl:w-36 xl:h-8 xl:text-xs"
+                className="w-full xl:w-36 xl:h-9 xl:text-xs"
               >
                 <option value="">{t.calendar.allServices}</option>
                 {services.map((s) => (
@@ -824,7 +820,7 @@ export default function CalendarPage() {
               </Select>
 
               {hasActiveFilters && (
-                <Button size="sm" variant="oak" onClick={resetFilters} className="sm:col-span-2 xl:col-span-1">
+                <Button size="pill-sm" variant="oak" onClick={resetFilters} className="sm:col-span-2 xl:col-span-1">
                   <RotateCcw className="h-3.5 w-3.5" />
                   {t.calendar.resetFilters}
                 </Button>

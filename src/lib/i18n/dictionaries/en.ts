@@ -410,6 +410,7 @@ export const enDictionary: TranslationDictionary = {
   },
   treatmentPlans: {
     title: "Treatment Plans",
+    totalPlansCount: "Total Plans",
     defaultPlanName: "Treatment Plan",
     createPlan: "Create Treatment Plan",
     planName: "Plan Name",
@@ -540,6 +541,8 @@ export const enDictionary: TranslationDictionary = {
     appointmentsCount: "Total Appointments",
     appointmentsSeriesLabel: "Appointments",
     proceduresSeriesLabel: "Procedures",
+    dentistActivity: "Dentist Activity",
+    completedOfTotal: "completed",
   },
   admin: {
     subtitle: "Aggregate platform metrics and clinic provisioning (no patient PHI exposed).",

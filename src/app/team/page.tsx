@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus, UserPlus } from "lucide-react";
+import { Plus, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
+import { PageHeader } from "@/components/ui/section-header";
 import { Avatar, EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 
 interface TeamMember {
@@ -93,16 +94,20 @@ export default function TeamPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-[1440px] space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-display text-xl font-bold text-text-primary">{t.team.title}</h1>
-          {can("team:manage") && (
-            <Button size="md" onClick={() => setAddOpen(true)}>
-              <Plus className="h-4 w-4" />
-              {t.team.addMember}
-            </Button>
-          )}
-        </div>
+      <div className="mx-auto max-w-[1440px] space-y-5">
+        <PageHeader
+          icon={Users}
+          title={t.team.title}
+          badge={<Badge tone="olive">{team.length}</Badge>}
+          actions={
+            can("team:manage") && (
+              <Button size="pill" onClick={() => setAddOpen(true)}>
+                <Plus className="h-4 w-4" />
+                {t.team.addMember}
+              </Button>
+            )
+          }
+        />
 
         {error && <ErrorState title={error} onRetry={load} retryLabel={t.common.retry} />}
 
@@ -113,12 +118,12 @@ export default function TeamPage() {
         ) : (
           <>
             {/* Mobile Team Cards (< md) */}
-            <div className="md:hidden space-y-2.5">
+            <div className="md:hidden space-y-3">
               {team.map((m) => (
-                <Card key={m.membershipId} className="p-4 space-y-3">
+                <Card key={m.membershipId} className="p-4 sm:p-5 space-y-3">
                   <div className="flex items-start justify-between gap-2.5">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <Avatar name={m.fullName} color={m.profile?.color} size="sm" />
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Avatar name={m.fullName} color={m.profile?.color} size="md" />
                       <div className="min-w-0">
                         <p className="font-semibold text-sm text-text-primary truncate">{m.fullName}</p>
                         <p className="text-xs text-text-muted truncate">{m.email}</p>
@@ -132,12 +137,12 @@ export default function TeamPage() {
                     </Badge>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <Badge tone="primary">
+                    <Badge tone="olive">
                       {t.team.roles[m.role as keyof typeof t.team.roles] || m.role}
                     </Badge>
                     {can("team:manage") && (
                       <Button
-                        size="sm"
+                        size="pill-sm"
                         variant="secondary"
                         onClick={() => void handleToggleActive(m)}
                       >
@@ -152,21 +157,21 @@ export default function TeamPage() {
             {/* Desktop Table (>= md) */}
             <Card className="max-md:hidden md:block overflow-hidden">
               <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-border bg-surface-elevated text-[11px] font-semibold uppercase text-text-muted">
+              <table className="w-full text-left text-[13px]">
+                <thead className="border-b border-border bg-canvas/70 text-[11px] font-medium uppercase tracking-wider text-text-muted">
                   <tr>
-                    <th className="px-4 py-3">{t.patients.fullName}</th>
-                    <th className="px-4 py-3">{t.patients.email}</th>
-                    <th className="px-4 py-3">{t.team.role}</th>
-                    <th className="px-4 py-3">{t.patients.status}</th>
-                    <th className="px-4 py-3 text-right">{t.common.actions}</th>
+                    <th className="px-5 py-3.5">{t.patients.fullName}</th>
+                    <th className="px-5 py-3.5">{t.patients.email}</th>
+                    <th className="px-5 py-3.5">{t.team.role}</th>
+                    <th className="px-5 py-3.5">{t.patients.status}</th>
+                    <th className="px-5 py-3.5 text-right">{t.common.actions}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody className="divide-y divide-border-subtle">
                   {team.map((m) => (
-                    <tr key={m.membershipId} className="hover:bg-surface-elevated/60">
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2.5">
+                    <tr key={m.membershipId} className="hover:bg-canvas/55 transition-colors">
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-3">
                           <Avatar name={m.fullName} color={m.profile?.color} size="sm" />
                           <div>
                             <p className="font-semibold text-text-primary">{m.fullName}</p>
@@ -176,21 +181,21 @@ export default function TeamPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-text-secondary">{m.email}</td>
-                      <td className="px-4 py-3">
-                        <Badge tone="primary">
+                      <td className="px-5 py-3.5 text-text-secondary">{m.email}</td>
+                      <td className="px-5 py-3.5">
+                        <Badge tone="olive">
                           {t.team.roles[m.role as keyof typeof t.team.roles] || m.role}
                         </Badge>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-5 py-3.5">
                         <Badge tone={m.isActive ? "success" : "warning"}>
                           {m.isActive ? t.team.active : t.team.inactive}
                         </Badge>
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-5 py-3.5 text-right">
                         {can("team:manage") && (
                           <Button
-                            size="sm"
+                            size="pill-sm"
                             variant="secondary"
                             onClick={() => void handleToggleActive(m)}
                           >

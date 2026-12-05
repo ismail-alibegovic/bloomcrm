@@ -11,6 +11,7 @@ import {
   ChevronRight,
   Download,
   Plus,
+  RotateCcw,
   Search,
   Users,
 } from "lucide-react";
@@ -24,8 +25,9 @@ import { formatClinicDate, formatClinicDateTime, formatPatientCount } from "@/li
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/input";
-import { StatusBadge } from "@/components/ui/badge";
+import { StatusBadge, Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
+import { PageHeader } from "@/components/ui/section-header";
 import { Avatar, EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 
 interface PatientRow {
@@ -217,39 +219,43 @@ export default function PatientsPage() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-[1440px] space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="font-display text-xl font-bold text-text-primary">{t.patients.title}</h1>
-            <p className="text-xs text-text-muted">
-              {t.patients.subtitle} ({formatPatientCount(totalCount, locale)})
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {can("patients:export") && (
-              <Button
-                variant="secondary"
-                size="md"
-                onClick={() => window.location.assign(`/api/patients/export?locale=${locale}`)}
-              >
-                <Download className="h-4 w-4" />
-                {t.patients.exportCsv}
-              </Button>
-            )}
-            {can("patients:write") && (
-              <Button variant="primary" size="md" onClick={() => setCreateOpen(true)}>
-                <Plus className="h-4 w-4" />
-                {t.patients.newPatient}
-              </Button>
-            )}
-          </div>
-        </div>
+      <div className="mx-auto max-w-[1440px] space-y-5">
+        <PageHeader
+          icon={Users}
+          title={t.patients.title}
+          subtitle={t.patients.subtitle}
+          badge={
+            <Badge tone="olive" className="tabular-nums">
+              {formatPatientCount(totalCount, locale)}
+            </Badge>
+          }
+          actions={
+            <>
+              {can("patients:export") && (
+                <Button
+                  variant="secondary"
+                  size="pill-sm"
+                  onClick={() => window.location.assign(`/api/patients/export?locale=${locale}`)}
+                >
+                  <Download className="h-4 w-4" />
+                  {t.patients.exportCsv}
+                </Button>
+              )}
+              {can("patients:write") && (
+                <Button variant="primary" size="pill" onClick={() => setCreateOpen(true)}>
+                  <Plus className="h-4 w-4" />
+                  {t.patients.newPatient}
+                </Button>
+              )}
+            </>
+          }
+        />
 
         {/* Filter Bar */}
-        <Card className="p-3">
+        <Card className="p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div className="relative flex-1 min-w-0 sm:min-w-[240px] max-w-md">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
               <Input
                 value={q}
                 onChange={(e) => {
@@ -258,7 +264,7 @@ export default function PatientsPage() {
                 }}
                 placeholder={t.patients.searchPlaceholder}
                 aria-label={t.patients.searchPlaceholder}
-                className="pl-9"
+                className="pl-10 rounded-full bg-canvas/60 h-10"
               />
             </div>
 
@@ -270,7 +276,7 @@ export default function PatientsPage() {
                   setStatus(e.target.value);
                 }}
                 aria-label={t.patients.status}
-                className="w-full sm:w-36 sm:text-xs"
+                className="w-full sm:w-40 h-10 sm:text-xs"
               >
                 <option value="ACTIVE">{t.patients.active}</option>
                 <option value="INACTIVE">{t.patients.inactive}</option>
@@ -285,7 +291,7 @@ export default function PatientsPage() {
                   setDentistFilter(e.target.value);
                 }}
                 aria-label={t.patients.assignedDentist}
-                className="w-full sm:w-44 sm:text-xs"
+                className="w-full sm:w-48 h-10 sm:text-xs"
               >
                 <option value="">{t.calendar.allDentists}</option>
                 {dentists.map((d) => (
@@ -294,6 +300,22 @@ export default function PatientsPage() {
                   </option>
                 ))}
               </Select>
+
+              {(q || dentistFilter || status !== "ACTIVE") && (
+                <Button
+                  size="pill-sm"
+                  variant="oak"
+                  onClick={() => {
+                    setQ("");
+                    setDentistFilter("");
+                    setStatus("ACTIVE");
+                    setPage(1);
+                  }}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  {t.patients.resetFilters}
+                </Button>
+              )}
             </div>
           </div>
         </Card>
@@ -327,12 +349,12 @@ export default function PatientsPage() {
         ) : (
           <div className="space-y-3">
             {/* Mobile Cards (< md) */}
-            <div className="md:hidden space-y-2.5">
+            <div className="md:hidden space-y-3">
               {patients.map((p) => (
-                <Card key={p.id} className="p-4 space-y-3">
+                <Card key={p.id} className="p-4 sm:p-5 space-y-3">
                   <div className="flex items-start justify-between gap-2.5">
-                    <Link href={`/patients/${p.id}`} prefetch={false} className="flex items-center gap-2.5 min-w-0">
-                      <Avatar name={`${p.firstName} ${p.lastName}`} size="sm" />
+                    <Link href={`/patients/${p.id}`} prefetch={false} className="flex items-center gap-3 min-w-0">
+                      <Avatar name={`${p.firstName} ${p.lastName}`} size="md" />
                       <div className="min-w-0">
                         <p className="font-semibold text-sm text-text-primary truncate">
                           {p.firstName} {p.lastName}
@@ -349,7 +371,7 @@ export default function PatientsPage() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 text-xs rounded-control bg-surface-elevated p-2.5">
+                  <div className="grid grid-cols-2 gap-2.5 text-xs rounded-panel bg-canvas/70 border border-border-subtle p-3">
                     <div className="min-w-0">
                       <span className="block text-[10px] text-text-muted">{t.patients.phone}</span>
                       <span className="font-medium tabular-nums truncate block">{p.phone}</span>
@@ -376,13 +398,13 @@ export default function PatientsPage() {
 
                   <div className="flex items-center gap-2">
                     <Link href={`/patients/${p.id}`} prefetch={false} className="flex-1">
-                      <Button size="sm" variant="secondary" className="w-full">
+                      <Button size="pill-sm" variant="secondary" className="w-full">
                         {t.dashboard.openAction}
                       </Button>
                     </Link>
                     {can("patients:archive") && p.status !== "ARCHIVED" && (
                       <Button
-                        size="sm"
+                        size="icon-pill"
                         variant="ghost"
                         aria-label={t.patients.archiveAction}
                         title={t.patients.archiveAction}
@@ -399,25 +421,25 @@ export default function PatientsPage() {
             {/* Desktop Table (>= md) */}
             <Card className="overflow-hidden">
               <div className="max-md:hidden md:block overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                <thead className="border-b border-border bg-surface-elevated text-[11px] font-semibold uppercase tracking-wide text-text-muted">
+                <table className="w-full text-left text-[13px]">
+                <thead className="border-b border-border bg-canvas/70 text-[11px] font-medium uppercase tracking-wider text-text-muted">
                   <tr>
-                    <th className="px-4 py-3">{t.patients.fullName}</th>
-                    <th className="px-4 py-3">{t.patients.patientNumber}</th>
-                    <th className="px-4 py-3">{t.patients.phone}</th>
-                    <th className="px-4 py-3">{t.patients.assignedDentist}</th>
-                    <th className="px-4 py-3">{t.patients.lastVisit}</th>
-                    <th className="px-4 py-3">{t.patients.nextAppointment}</th>
-                    <th className="px-4 py-3">{t.patients.balance}</th>
-                    <th className="px-4 py-3">{t.patients.status}</th>
-                    <th className="px-4 py-3 text-right">{t.common.actions}</th>
+                    <th className="px-5 py-3.5">{t.patients.fullName}</th>
+                    <th className="px-5 py-3.5">{t.patients.patientNumber}</th>
+                    <th className="px-5 py-3.5">{t.patients.phone}</th>
+                    <th className="px-5 py-3.5">{t.patients.assignedDentist}</th>
+                    <th className="px-5 py-3.5">{t.patients.lastVisit}</th>
+                    <th className="px-5 py-3.5">{t.patients.nextAppointment}</th>
+                    <th className="px-5 py-3.5">{t.patients.balance}</th>
+                    <th className="px-5 py-3.5">{t.patients.status}</th>
+                    <th className="px-5 py-3.5 text-right">{t.common.actions}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody className="divide-y divide-border-subtle">
                   {patients.map((p) => (
-                    <tr key={p.id} className="hover:bg-surface-elevated/60 transition-colors">
-                      <td className="px-4 py-3">
-                        <Link href={`/patients/${p.id}`} prefetch={false} className="flex items-center gap-2.5 group">
+                    <tr key={p.id} className="hover:bg-canvas/55 transition-colors">
+                      <td className="px-5 py-3.5">
+                        <Link href={`/patients/${p.id}`} prefetch={false} className="flex items-center gap-3 group">
                           <Avatar name={`${p.firstName} ${p.lastName}`} size="sm" />
                           <div>
                             <p className="font-semibold text-text-primary group-hover:text-primary">
@@ -431,20 +453,20 @@ export default function PatientsPage() {
                           </div>
                         </Link>
                       </td>
-                      <td className="px-4 py-3 font-medium tabular-nums text-text-secondary">
+                      <td className="px-5 py-3.5 font-medium tabular-nums text-text-secondary">
                         {p.patientNumber}
                       </td>
-                      <td className="px-4 py-3 tabular-nums text-text-secondary">{p.phone}</td>
-                      <td className="px-4 py-3 text-text-secondary">
+                      <td className="px-5 py-3.5 tabular-nums text-text-secondary">{p.phone}</td>
+                      <td className="px-5 py-3.5 text-text-secondary">
                         {p.assignedDentist?.fullName || "—"}
                       </td>
-                      <td className="px-4 py-3 tabular-nums text-text-muted">
+                      <td className="px-5 py-3.5 tabular-nums text-text-muted">
                         {formatClinicDate(p.lastVisitAt, locale, clinicTz)}
                       </td>
-                      <td className="px-4 py-3 tabular-nums text-text-secondary">
+                      <td className="px-5 py-3.5 tabular-nums text-text-secondary">
                         {formatClinicDateTime(p.nextAppointmentAt, locale, clinicTz)}
                       </td>
-                      <td className="px-4 py-3 tabular-nums font-medium">
+                      <td className="px-5 py-3.5 tabular-nums font-medium">
                         {p.outstandingBalanceMinor === null ? (
                           "—"
                         ) : p.outstandingBalanceMinor > 0 ? (
@@ -457,7 +479,7 @@ export default function PatientsPage() {
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-5 py-3.5">
                         <StatusBadge
                           status={p.status}
                           label={
@@ -465,16 +487,16 @@ export default function PatientsPage() {
                           }
                         />
                       </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="inline-flex items-center gap-1.5">
+                      <td className="px-5 py-3.5 text-right">
+                        <div className="inline-flex items-center justify-end gap-1.5">
                           <Link href={`/patients/${p.id}`} prefetch={false}>
-                            <Button size="sm" variant="secondary">
+                            <Button size="pill-sm" variant="secondary">
                               {t.dashboard.openAction}
                             </Button>
                           </Link>
                           {can("patients:archive") && p.status !== "ARCHIVED" && (
                             <Button
-                              size="sm"
+                              size="icon-pill"
                               variant="ghost"
                               aria-label={t.patients.archiveAction}
                               title={t.patients.archiveAction}
@@ -492,13 +514,13 @@ export default function PatientsPage() {
             </div>
 
             {/* Pagination */}
-            <div className="flex items-center justify-between border-t border-border md:border-t px-4 py-3 text-xs text-text-muted">
-              <span className="tabular-nums">
+            <div className="flex items-center justify-between border-t border-border px-5 py-3.5 text-xs text-text-muted">
+              <span className="tabular-nums font-medium">
                 {t.patients.pageLabel} {page} / {totalPages}
               </span>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <Button
-                  size="sm"
+                  size="icon-pill"
                   variant="secondary"
                   aria-label={t.calendar.previousPeriod}
                   disabled={page <= 1}
@@ -507,7 +529,7 @@ export default function PatientsPage() {
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
                 <Button
-                  size="sm"
+                  size="icon-pill"
                   variant="secondary"
                   aria-label={t.calendar.nextPeriod}
                   disabled={page >= totalPages}

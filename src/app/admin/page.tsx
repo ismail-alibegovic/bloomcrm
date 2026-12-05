@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Building2, Plus, ShieldCheck } from "lucide-react";
+import { Building2, Calendar, CheckCircle2, Plus, ShieldCheck, UserCheck, Users } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { useI18n } from "@/lib/i18n/I18nProvider";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
+import { PageHeader, SectionIconBadge, StatCard } from "@/components/ui/section-header";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 
 interface AdminClinic {
@@ -108,19 +109,17 @@ export default function PlatformAdminPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-[1440px] space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-primary" />
-              <h1 className="font-display text-xl font-bold text-text-primary">{t.nav.admin}</h1>
-            </div>
-            <p className="text-xs text-text-muted">{t.admin.subtitle}</p>
-          </div>
-          <Button size="md" onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4" />
-            {t.admin.newClinic}
-          </Button>
-        </div>
+        <PageHeader
+          icon={ShieldCheck}
+          title={t.nav.admin}
+          subtitle={t.admin.subtitle}
+          actions={
+            <Button size="pill" onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4" />
+              {t.admin.newClinic}
+            </Button>
+          }
+        />
 
         {error && <ErrorState title={error} />}
 
@@ -129,51 +128,53 @@ export default function PlatformAdminPage() {
         ) : (
           <>
             {metrics && (
-              <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
-                <Card className="p-4">
-                  <p className="text-xs text-text-muted">{t.admin.totalClinics}</p>
-                  <p className="mt-2 font-display text-2xl font-bold tabular-nums">
-                    {formatNumber(metrics.totalClinics, locale)}
-                  </p>
-                </Card>
-                <Card className="p-4">
-                  <p className="text-xs text-text-muted">{t.admin.activeClinics}</p>
-                  <p className="mt-2 font-display text-2xl font-bold tabular-nums text-success">
-                    {formatNumber(metrics.activeClinics, locale)}
-                  </p>
-                </Card>
-                <Card className="p-4">
-                  <p className="text-xs text-text-muted">{t.admin.staffSeats}</p>
-                  <p className="mt-2 font-display text-2xl font-bold tabular-nums">
-                    {formatNumber(metrics.totalStaff, locale)}
-                  </p>
-                </Card>
-                <Card className="p-4">
-                  <p className="text-xs text-text-muted">{t.admin.aggregatePatients}</p>
-                  <p className="mt-2 font-display text-2xl font-bold tabular-nums">
-                    {formatNumber(metrics.totalPatients, locale)}
-                  </p>
-                </Card>
-                <Card className="p-4 col-span-2 sm:col-span-1">
-                  <p className="text-xs text-text-muted">{t.admin.aggregateAppointments}</p>
-                  <p className="mt-2 font-display text-2xl font-bold tabular-nums">
-                    {formatNumber(metrics.totalAppointments, locale)}
-                  </p>
-                </Card>
+              <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+                <StatCard
+                  icon={Building2}
+                  tone="primary"
+                  label={t.admin.totalClinics}
+                  value={formatNumber(metrics.totalClinics, locale)}
+                />
+                <StatCard
+                  icon={CheckCircle2}
+                  tone="success"
+                  label={t.admin.activeClinics}
+                  value={formatNumber(metrics.activeClinics, locale)}
+                  valueClassName="text-success"
+                />
+                <StatCard
+                  icon={Users}
+                  tone="oak"
+                  label={t.admin.staffSeats}
+                  value={formatNumber(metrics.totalStaff, locale)}
+                />
+                <StatCard
+                  icon={UserCheck}
+                  tone="primary"
+                  label={t.admin.aggregatePatients}
+                  value={formatNumber(metrics.totalPatients, locale)}
+                />
+                <StatCard
+                  icon={Calendar}
+                  tone="oak"
+                  label={t.admin.aggregateAppointments}
+                  value={formatNumber(metrics.totalAppointments, locale)}
+                  className="col-span-2 sm:col-span-1"
+                />
               </div>
             )}
 
             {/* Mobile Clinic Cards (< md) */}
-            <div className="md:hidden space-y-2.5">
+            <div className="md:hidden space-y-3">
               {clinics.map((c) => {
                 const planKey = (c.subscription?.plan || "STARTER") as keyof typeof t.admin.plans;
                 return (
-                  <Card key={c.id} className="p-4 space-y-3">
+                  <Card key={c.id} className="p-4 sm:p-5 space-y-3">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Building2 className="h-4 w-4 text-primary shrink-0" />
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <SectionIconBadge icon={Building2} tone="primary" />
                         <div className="min-w-0">
-                          <p className="font-semibold text-sm truncate">{c.name}</p>
+                          <p className="font-semibold text-sm truncate text-text-primary">{c.name}</p>
                           <p className="text-[11px] text-text-muted truncate">
                             {c.slug} · {c.city || "—"}
                           </p>
@@ -184,14 +185,14 @@ export default function PlatformAdminPage() {
                         label={t.statusLabels[c.status as keyof typeof t.statusLabels] || c.status}
                       />
                     </div>
-                    <div className="flex items-center justify-between gap-2 text-xs text-text-secondary">
-                      <Badge tone="primary">{t.admin.plans[planKey] || planKey}</Badge>
-                      <span className="tabular-nums">
+                    <div className="flex items-center justify-between gap-2 text-xs text-text-secondary rounded-panel bg-canvas/70 border border-border-subtle px-3 py-2">
+                      <Badge tone="olive">{t.admin.plans[planKey] || planKey}</Badge>
+                      <span className="tabular-nums font-medium">
                         {c._count.memberships}/{c._count.chairs} · {c._count.patients}/{c._count.appointments}
                       </span>
                     </div>
                     <Button
-                      size="sm"
+                      size="pill-sm"
                       variant="secondary"
                       className="w-full"
                       onClick={() => void handleToggleClinicStatus(c)}
@@ -206,43 +207,43 @@ export default function PlatformAdminPage() {
             {/* Desktop Table (>= md) */}
             <Card className="max-md:hidden md:block overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-border bg-surface-elevated text-[11px] font-semibold uppercase text-text-muted">
+                <table className="w-full text-left text-[13px]">
+                  <thead className="border-b border-border bg-canvas/70 text-[11px] font-medium uppercase tracking-wider text-text-muted">
                     <tr>
-                      <th className="px-4 py-3">{t.admin.colClinic}</th>
-                      <th className="px-4 py-3">{t.admin.colPlan}</th>
-                      <th className="px-4 py-3">{t.admin.colStaffChairs}</th>
-                      <th className="px-4 py-3">{t.admin.colPatientsAppts}</th>
-                      <th className="px-4 py-3">{t.admin.colStatus}</th>
-                      <th className="px-4 py-3 text-right">{t.admin.colActions}</th>
+                      <th className="px-5 py-3.5">{t.admin.colClinic}</th>
+                      <th className="px-5 py-3.5">{t.admin.colPlan}</th>
+                      <th className="px-5 py-3.5">{t.admin.colStaffChairs}</th>
+                      <th className="px-5 py-3.5">{t.admin.colPatientsAppts}</th>
+                      <th className="px-5 py-3.5">{t.admin.colStatus}</th>
+                      <th className="px-5 py-3.5 text-right">{t.admin.colActions}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <tbody className="divide-y divide-border-subtle">
                     {clinics.map((c) => {
                       const planKey = (c.subscription?.plan || "STARTER") as keyof typeof t.admin.plans;
                       return (
-                        <tr key={c.id}>
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-2">
-                              <Building2 className="h-4 w-4 text-primary" />
+                        <tr key={c.id} className="hover:bg-canvas/55 transition-colors">
+                          <td className="px-5 py-3.5">
+                            <div className="flex items-center gap-3">
+                              <SectionIconBadge icon={Building2} tone="primary" />
                               <div>
-                                <p className="font-semibold">{c.name}</p>
+                                <p className="font-semibold text-text-primary">{c.name}</p>
                                 <p className="text-[11px] text-text-muted">
                                   {c.slug} · {c.city || "—"}
                                 </p>
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3">
-                            <Badge tone="primary">{t.admin.plans[planKey] || planKey}</Badge>
+                          <td className="px-5 py-3.5">
+                            <Badge tone="olive">{t.admin.plans[planKey] || planKey}</Badge>
                           </td>
-                          <td className="px-4 py-3 tabular-nums">
+                          <td className="px-5 py-3.5 tabular-nums text-text-secondary">
                             {c._count.memberships} / {c._count.chairs}
                           </td>
-                          <td className="px-4 py-3 tabular-nums">
+                          <td className="px-5 py-3.5 tabular-nums text-text-secondary">
                             {c._count.patients} / {c._count.appointments}
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-5 py-3.5">
                             <StatusBadge
                               status={c.status}
                               label={
@@ -250,9 +251,9 @@ export default function PlatformAdminPage() {
                               }
                             />
                           </td>
-                          <td className="px-4 py-3 text-right">
+                          <td className="px-5 py-3.5 text-right">
                             <Button
-                              size="sm"
+                              size="pill-sm"
                               variant="secondary"
                               onClick={() => void handleToggleClinicStatus(c)}
                             >

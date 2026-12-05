@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus } from "lucide-react";
+import { Building2, Layers, Plus, Settings, Stethoscope } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader, SectionIconBadge } from "@/components/ui/section-header";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 
 interface ClinicSettingsResponse {
@@ -166,7 +167,11 @@ export default function SettingsPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-[1440px] space-y-5">
-        <h1 className="font-display text-xl font-bold text-text-primary">{t.settings.title}</h1>
+        <PageHeader
+          icon={Settings}
+          title={t.settings.title}
+          badge={data?.clinic?.name ? <Badge tone="oak">{data.clinic.name}</Badge> : undefined}
+        />
         {error && <ErrorState title={error} onRetry={load} retryLabel={t.common.retry} />}
 
         {loading || !data ? (
@@ -177,6 +182,7 @@ export default function SettingsPage() {
             <Card className="lg:col-span-6">
               <CardHeader>
                 <CardTitle>{t.settings.clinicProfile}</CardTitle>
+                <SectionIconBadge icon={Building2} tone="primary" />
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleSaveClinic} className="space-y-3">
@@ -310,8 +316,10 @@ export default function SettingsPage() {
                     </div>
                   </div>
                   {can("settings:manage") && (
-                    <div className="flex justify-end">
-                      <Button type="submit">{t.settings.saveSettings}</Button>
+                    <div className="flex justify-end pt-1">
+                      <Button type="submit" size="pill">
+                        {t.settings.saveSettings}
+                      </Button>
                     </div>
                   )}
                 </form>
@@ -322,14 +330,15 @@ export default function SettingsPage() {
             <Card className="lg:col-span-6">
               <CardHeader>
                 <CardTitle>{t.settings.chairsTab}</CardTitle>
+                <SectionIconBadge icon={Layers} tone="oak" />
               </CardHeader>
               <CardContent className="space-y-3">
-                <div className="divide-y divide-border">
+                <div className="divide-y divide-border-subtle">
                   {data.chairs.map((c) => (
-                    <div key={c.id} className="flex items-center justify-between py-2 text-xs">
-                      <div className="flex items-center gap-2">
+                    <div key={c.id} className="flex items-center justify-between py-2.5 text-[13px]">
+                      <div className="flex items-center gap-2.5">
                         <span className="h-3 w-3 rounded-full" style={{ backgroundColor: c.color }} />
-                        <span className="font-medium">{c.name}</span>
+                        <span className="font-medium text-text-primary">{c.name}</span>
                       </div>
                       <Badge tone={c.isActive ? "success" : "neutral"}>
                         {c.isActive ? t.team.active : t.team.inactive}
@@ -338,14 +347,14 @@ export default function SettingsPage() {
                   ))}
                 </div>
                 {can("settings:manage") && (
-                  <form onSubmit={handleAddChair} className="flex gap-2 pt-2 border-t border-border">
+                  <form onSubmit={handleAddChair} className="flex items-center gap-2 pt-3 border-t border-border">
                     <Input
                       required
                       value={newChairName}
                       onChange={(e) => setNewChairName(e.target.value)}
                       placeholder={t.settings.chairPlaceholder}
                     />
-                    <Button type="submit" size="sm" aria-label={t.settings.addChairAria} title={t.settings.addChairAria}>
+                    <Button type="submit" size="icon-pill" aria-label={t.settings.addChairAria} title={t.settings.addChairAria}>
                       <Plus className="h-4 w-4" />
                     </Button>
                   </form>
@@ -358,31 +367,32 @@ export default function SettingsPage() {
               <CardHeader>
                 <div>
                   <CardTitle>{t.settings.servicesTab}</CardTitle>
-                  <p className="text-xs text-text-muted">{t.settings.demoPricingNotice}</p>
+                  <p className="text-xs text-text-muted mt-0.5">{t.settings.demoPricingNotice}</p>
                 </div>
+                <SectionIconBadge icon={Stethoscope} tone="primary" />
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs min-w-[540px]">
-                    <thead className="border-b border-border text-[11px] text-text-muted">
+                <div className="overflow-x-auto rounded-panel border border-border-subtle">
+                  <table className="w-full text-left text-[13px] min-w-[540px]">
+                    <thead className="border-b border-border bg-canvas/70 text-[11px] font-medium uppercase tracking-wider text-text-muted">
                       <tr>
-                        <th className="py-2 pr-3">{t.settings.serviceCode}</th>
-                        <th className="py-2 pr-3">{t.settings.serviceNamePair}</th>
-                        <th className="py-2 pr-3">{t.settings.serviceCategory}</th>
-                        <th className="py-2 pr-3">{t.settings.serviceDuration}</th>
-                        <th className="py-2">{t.settings.servicePrice}</th>
+                        <th className="px-4 py-3">{t.settings.serviceCode}</th>
+                        <th className="px-4 py-3">{t.settings.serviceNamePair}</th>
+                        <th className="px-4 py-3">{t.settings.serviceCategory}</th>
+                        <th className="px-4 py-3">{t.settings.serviceDuration}</th>
+                        <th className="px-4 py-3">{t.settings.servicePrice}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-border">
+                    <tbody className="divide-y divide-border-subtle">
                       {data.services.map((s) => (
-                        <tr key={s.id}>
-                          <td className="py-2 font-mono text-[11px]">{s.code}</td>
-                          <td className="py-2 font-medium">
+                        <tr key={s.id} className="hover:bg-canvas/55 transition-colors">
+                          <td className="px-4 py-3 font-mono text-xs text-text-secondary">{s.code}</td>
+                          <td className="px-4 py-3 font-medium text-text-primary">
                             {s.nameBs} <span className="text-text-muted">/ {s.nameEn}</span>
                           </td>
-                          <td className="py-2">{s.category}</td>
-                          <td className="py-2 tabular-nums">{s.defaultDurationMinutes} min</td>
-                          <td className="py-2 tabular-nums font-semibold">
+                          <td className="px-4 py-3 text-text-secondary">{s.category}</td>
+                          <td className="px-4 py-3 tabular-nums text-text-secondary">{s.defaultDurationMinutes} min</td>
+                          <td className="px-4 py-3 tabular-nums font-semibold text-text-primary">
                             {formatMoneyMinor(s.defaultPriceMinor, data.clinic.currency, locale)}
                           </td>
                         </tr>
@@ -425,7 +435,7 @@ export default function SettingsPage() {
                       value={newSvc.priceMajor}
                       onChange={(e) => setNewSvc({ ...newSvc, priceMajor: e.target.value })}
                     />
-                    <Button type="submit" size="sm">
+                    <Button type="submit" size="pill-sm">
                       <Plus className="h-4 w-4" />
                       {t.common.save}
                     </Button>

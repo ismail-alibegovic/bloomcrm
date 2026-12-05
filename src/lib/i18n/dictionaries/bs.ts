@@ -408,6 +408,7 @@ export const bsDictionary = {
   },
   treatmentPlans: {
     title: "Planovi terapije",
+    totalPlansCount: "Ukupno planova",
     defaultPlanName: "Plan terapije",
     createPlan: "Kreiraj plan terapije",
     planName: "Naziv plana",
@@ -538,6 +539,8 @@ export const bsDictionary = {
     appointmentsCount: "Ukupno termina",
     appointmentsSeriesLabel: "Broj termina",
     proceduresSeriesLabel: "Broj zahvata",
+    dentistActivity: "Aktivnost doktora",
+    completedOfTotal: "završeno",
   },
   admin: {
     subtitle: "Agregirane metrike platforme i kreiranje klinika (bez izlaganja PHI podataka pacijenata).",

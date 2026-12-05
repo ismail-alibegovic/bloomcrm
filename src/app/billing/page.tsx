@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CreditCard, Printer } from "lucide-react";
+import { CheckCircle2, Clock, CreditCard, Printer, Receipt } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { StatusBadge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
+import { PageHeader, StatCard } from "@/components/ui/section-header";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 
 interface InvoiceRow {
@@ -84,150 +85,88 @@ export default function BillingPage() {
     void load();
   };
 
+  const currency = user?.clinicCurrency || "BAM";
+  const nonVoidInvoices = invoices.filter((inv) => inv.status !== "VOID");
+  const totalBilledMinor = nonVoidInvoices.reduce((s, inv) => s + inv.totalMinor, 0);
+  const totalCollectedMinor = nonVoidInvoices.reduce((s, inv) => s + inv.paidMinor, 0);
+  const totalOutstandingMinor = nonVoidInvoices.reduce((s, inv) => s + inv.balanceMinor, 0);
+
   return (
     <AppShell>
-      <div className="mx-auto max-w-[1440px] space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="font-display text-xl font-bold text-text-primary">{t.billing.title}</h1>
-            <p className="text-xs text-text-muted">{t.billing.nonFiscalNotice}</p>
-          </div>
-          <Select
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            aria-label={t.patients.status}
-            className="w-full sm:w-44 sm:text-xs"
-          >
-            <option value="ALL">{t.common.all}</option>
-            {Object.entries(t.billing.statuses).map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
-              </option>
-            ))}
-          </Select>
-        </div>
+      <div className="mx-auto max-w-[1440px] space-y-5">
+        <PageHeader
+          icon={CreditCard}
+          title={t.billing.title}
+          subtitle={t.billing.nonFiscalNotice}
+          actions={
+            <Select
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+              aria-label={t.patients.status}
+              className="w-full sm:w-48 h-10 sm:text-xs"
+            >
+              <option value="ALL">{t.common.all}</option>
+              {Object.entries(t.billing.statuses).map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          }
+        />
 
         {error && <ErrorState title={error} onRetry={load} retryLabel={t.common.retry} />}
 
         {loading ? (
           <Skeleton className="h-80 w-full" />
-        ) : invoices.length === 0 ? (
-          <EmptyState icon={CreditCard} title={t.common.noData} />
         ) : (
           <>
-            {/* Mobile Invoice Cards (< md) */}
-            <div className="md:hidden space-y-2.5">
-              {invoices.map((inv) => (
-                <Card key={inv.id} className="p-4 space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="font-semibold text-sm tabular-nums text-text-primary">
-                        {inv.invoiceNumber}
-                      </p>
-                      <Link
-                        href={`/patients/${inv.patient.id}?tab=billing`}
-                        className="text-xs font-medium text-primary hover:underline block truncate"
-                      >
-                        {inv.patient.firstName} {inv.patient.lastName}
-                      </Link>
-                      <p className="text-[11px] tabular-nums text-text-muted">
-                        {formatClinicDate(inv.issuedAt, locale, clinicTz)}
-                      </p>
-                    </div>
-                    <StatusBadge
-                      status={inv.status}
-                      label={
-                        t.billing.statuses[inv.status as keyof typeof t.billing.statuses] ||
-                        inv.status
-                      }
-                    />
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 rounded-control bg-surface-elevated p-2.5 text-xs">
-                    <div className="min-w-0">
-                      <span className="block text-[10px] text-text-muted">{t.billing.totalAmount}</span>
-                      <span className="font-semibold tabular-nums block truncate">
-                        {formatMoneyMinor(inv.totalMinor, inv.currency, locale)}
-                      </span>
-                    </div>
-                    <div className="min-w-0">
-                      <span className="block text-[10px] text-text-muted">{t.billing.paidAmount}</span>
-                      <span className="font-semibold tabular-nums text-success block truncate">
-                        {formatMoneyMinor(inv.paidMinor, inv.currency, locale)}
-                      </span>
-                    </div>
-                    <div className="min-w-0">
-                      <span className="block text-[10px] text-text-muted">{t.billing.balanceDue}</span>
-                      <span className="font-semibold tabular-nums text-warning block truncate">
-                        {formatMoneyMinor(inv.balanceMinor, inv.currency, locale)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/patients/${inv.patient.id}/invoices/${inv.id}/print`}>
-                      <Button size="sm" variant="secondary" aria-label={t.billing.printStatement}>
-                        <Printer className="h-3.5 w-3.5" />
-                        <span>{t.billing.printStatement}</span>
-                      </Button>
-                    </Link>
-                    {can("billing:write") && inv.balanceMinor > 0 && inv.status !== "VOID" && (
-                      <Button
-                        size="sm"
-                        variant="primary"
-                        className="flex-1"
-                        onClick={() => {
-                          setPayInvoice(inv);
-                          setPayAmountMajor(String(inv.balanceMinor / 100));
-                        }}
-                      >
-                        {t.billing.recordPayment}
-                      </Button>
-                    )}
-                  </div>
-                </Card>
-              ))}
+            <div className="grid gap-4 grid-cols-1 sm:grid-cols-3">
+              <StatCard
+                icon={Receipt}
+                tone="oak"
+                label={t.dashboard.billedTotal}
+                value={formatMoneyMinor(totalBilledMinor, currency, locale)}
+              />
+              <StatCard
+                icon={CheckCircle2}
+                tone="success"
+                label={t.dashboard.collectedTotal}
+                value={formatMoneyMinor(totalCollectedMinor, currency, locale)}
+                valueClassName="text-success"
+              />
+              <StatCard
+                icon={Clock}
+                tone="warning"
+                label={t.dashboard.outstandingTotal}
+                value={formatMoneyMinor(totalOutstandingMinor, currency, locale)}
+                valueClassName="text-warning"
+              />
             </div>
 
-            {/* Desktop Table (>= md) */}
-            <Card className="max-md:hidden md:block overflow-hidden">
-              <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-border bg-surface-elevated text-[11px] font-semibold uppercase text-text-muted">
-                  <tr>
-                    <th className="px-4 py-3">{t.billing.invoiceNumber}</th>
-                    <th className="px-4 py-3">{t.calendar.patient}</th>
-                    <th className="px-4 py-3">{t.billing.issuedAt}</th>
-                    <th className="px-4 py-3">{t.billing.totalAmount}</th>
-                    <th className="px-4 py-3">{t.billing.paidAmount}</th>
-                    <th className="px-4 py-3">{t.billing.balanceDue}</th>
-                    <th className="px-4 py-3">{t.patients.status}</th>
-                    <th className="px-4 py-3 text-right">{t.common.actions}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
+            {invoices.length === 0 ? (
+              <EmptyState icon={CreditCard} title={t.common.noData} />
+            ) : (
+              <>
+                {/* Mobile Invoice Cards (< md) */}
+                <div className="md:hidden space-y-3">
                   {invoices.map((inv) => (
-                    <tr key={inv.id} className="hover:bg-surface-elevated/60">
-                      <td className="px-4 py-3 font-semibold tabular-nums">{inv.invoiceNumber}</td>
-                      <td className="px-4 py-3">
-                        <Link
-                          href={`/patients/${inv.patient.id}?tab=billing`}
-                          className="font-medium text-primary hover:underline"
-                        >
-                          {inv.patient.firstName} {inv.patient.lastName}
-                        </Link>
-                      </td>
-                      <td className="px-4 py-3 tabular-nums text-text-muted">
-                        {formatClinicDate(inv.issuedAt, locale, clinicTz)}
-                      </td>
-                      <td className="px-4 py-3 tabular-nums font-semibold">
-                        {formatMoneyMinor(inv.totalMinor, inv.currency, locale)}
-                      </td>
-                      <td className="px-4 py-3 tabular-nums text-success">
-                        {formatMoneyMinor(inv.paidMinor, inv.currency, locale)}
-                      </td>
-                      <td className="px-4 py-3 tabular-nums text-warning font-semibold">
-                        {formatMoneyMinor(inv.balanceMinor, inv.currency, locale)}
-                      </td>
-                      <td className="px-4 py-3">
+                    <Card key={inv.id} className="p-4 sm:p-5 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-sm tabular-nums text-text-primary">
+                            {inv.invoiceNumber}
+                          </p>
+                          <Link
+                            href={`/patients/${inv.patient.id}?tab=billing`}
+                            className="text-xs font-medium text-primary hover:underline block truncate mt-0.5"
+                          >
+                            {inv.patient.firstName} {inv.patient.lastName}
+                          </Link>
+                          <p className="text-[11px] tabular-nums text-text-muted">
+                            {formatClinicDate(inv.issuedAt, locale, clinicTz)}
+                          </p>
+                        </div>
                         <StatusBadge
                           status={inv.status}
                           label={
@@ -235,17 +174,39 @@ export default function BillingPage() {
                             inv.status
                           }
                         />
-                      </td>
-                      <td className="px-4 py-3 text-right space-x-1.5">
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 rounded-panel bg-canvas/70 border border-border-subtle p-3 text-xs">
+                        <div className="min-w-0">
+                          <span className="block text-[10px] text-text-muted">{t.billing.totalAmount}</span>
+                          <span className="font-semibold tabular-nums block truncate">
+                            {formatMoneyMinor(inv.totalMinor, inv.currency, locale)}
+                          </span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="block text-[10px] text-text-muted">{t.billing.paidAmount}</span>
+                          <span className="font-semibold tabular-nums text-success block truncate">
+                            {formatMoneyMinor(inv.paidMinor, inv.currency, locale)}
+                          </span>
+                        </div>
+                        <div className="min-w-0">
+                          <span className="block text-[10px] text-text-muted">{t.billing.balanceDue}</span>
+                          <span className="font-semibold tabular-nums text-warning block truncate">
+                            {formatMoneyMinor(inv.balanceMinor, inv.currency, locale)}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
                         <Link href={`/patients/${inv.patient.id}/invoices/${inv.id}/print`}>
-                          <Button size="sm" variant="secondary" aria-label={t.billing.printStatement} title={t.billing.printStatement}>
+                          <Button size="pill-sm" variant="secondary" aria-label={t.billing.printStatement}>
                             <Printer className="h-3.5 w-3.5" />
+                            <span>{t.billing.printStatement}</span>
                           </Button>
                         </Link>
                         {can("billing:write") && inv.balanceMinor > 0 && inv.status !== "VOID" && (
                           <Button
-                            size="sm"
+                            size="pill-sm"
                             variant="primary"
+                            className="flex-1"
                             onClick={() => {
                               setPayInvoice(inv);
                               setPayAmountMajor(String(inv.balanceMinor / 100));
@@ -254,13 +215,96 @@ export default function BillingPage() {
                             {t.billing.recordPayment}
                           </Button>
                         )}
-                      </td>
-                    </tr>
+                      </div>
+                    </Card>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
+                </div>
+
+                {/* Desktop Table (>= md) */}
+                <Card className="max-md:hidden md:block overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-[13px]">
+                      <thead className="border-b border-border bg-canvas/70 text-[11px] font-medium uppercase tracking-wider text-text-muted">
+                        <tr>
+                          <th className="px-5 py-3.5">{t.billing.invoiceNumber}</th>
+                          <th className="px-5 py-3.5">{t.calendar.patient}</th>
+                          <th className="px-5 py-3.5">{t.billing.issuedAt}</th>
+                          <th className="px-5 py-3.5">{t.billing.totalAmount}</th>
+                          <th className="px-5 py-3.5">{t.billing.paidAmount}</th>
+                          <th className="px-5 py-3.5">{t.billing.balanceDue}</th>
+                          <th className="px-5 py-3.5">{t.patients.status}</th>
+                          <th className="px-5 py-3.5 text-right">{t.common.actions}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border-subtle">
+                        {invoices.map((inv) => (
+                          <tr key={inv.id} className="hover:bg-canvas/55 transition-colors">
+                            <td className="px-5 py-3.5 font-semibold tabular-nums text-text-primary">
+                              {inv.invoiceNumber}
+                            </td>
+                            <td className="px-5 py-3.5">
+                              <Link
+                                href={`/patients/${inv.patient.id}?tab=billing`}
+                                className="font-medium text-primary hover:underline"
+                              >
+                                {inv.patient.firstName} {inv.patient.lastName}
+                              </Link>
+                            </td>
+                            <td className="px-5 py-3.5 tabular-nums text-text-muted">
+                              {formatClinicDate(inv.issuedAt, locale, clinicTz)}
+                            </td>
+                            <td className="px-5 py-3.5 tabular-nums font-semibold">
+                              {formatMoneyMinor(inv.totalMinor, inv.currency, locale)}
+                            </td>
+                            <td className="px-5 py-3.5 tabular-nums text-success">
+                              {formatMoneyMinor(inv.paidMinor, inv.currency, locale)}
+                            </td>
+                            <td className="px-5 py-3.5 tabular-nums text-warning font-semibold">
+                              {formatMoneyMinor(inv.balanceMinor, inv.currency, locale)}
+                            </td>
+                            <td className="px-5 py-3.5">
+                              <StatusBadge
+                                status={inv.status}
+                                label={
+                                  t.billing.statuses[inv.status as keyof typeof t.billing.statuses] ||
+                                  inv.status
+                                }
+                              />
+                            </td>
+                            <td className="px-5 py-3.5 text-right">
+                              <div className="inline-flex items-center justify-end gap-2">
+                                <Link href={`/patients/${inv.patient.id}/invoices/${inv.id}/print`}>
+                                  <Button
+                                    size="icon-pill"
+                                    variant="secondary"
+                                    aria-label={t.billing.printStatement}
+                                    title={t.billing.printStatement}
+                                  >
+                                    <Printer className="h-3.5 w-3.5" />
+                                  </Button>
+                                </Link>
+                                {can("billing:write") && inv.balanceMinor > 0 && inv.status !== "VOID" && (
+                                  <Button
+                                    size="pill-sm"
+                                    variant="primary"
+                                    onClick={() => {
+                                      setPayInvoice(inv);
+                                      setPayAmountMajor(String(inv.balanceMinor / 100));
+                                    }}
+                                  >
+                                    {t.billing.recordPayment}
+                                  </Button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+              </>
+            )}
           </>
         )}
       </div>
