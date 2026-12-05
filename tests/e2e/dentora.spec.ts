@@ -16,9 +16,7 @@ test.describe("Dentora E2E Workflows & Visual QA", () => {
 
     // Quick-fill dr. stom. Haris Efović and submit
     await page.getByRole("button", { name: /Haris Efović/i }).click();
-    await page.getByRole("button", { type: "submit" } as never).click().catch(async () => {
-      await page.locator('button[type="submit"]').click();
-    });
+    await page.getByRole("button", { name: /Prijavi se|Sign in/i }).click();
 
     await page.waitForURL("**/");
     await expect(page.getByText("BloomDent clinic").first()).toBeVisible({ timeout: 15000 });
