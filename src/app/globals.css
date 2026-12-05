@@ -112,6 +112,22 @@ body {
   overflow: hidden;
 }
 
+.dentora-odontogram-host section.chart {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.dentora-odontogram-host .chart-header {
+  display: none !important;
+}
+
+.dentora-odontogram-host .tooth-grid {
+  background: #FFFFFF;
+}
+
 @media print {
   .no-print {
     display: none !important;
