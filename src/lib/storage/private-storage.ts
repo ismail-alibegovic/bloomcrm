@@ -4,7 +4,6 @@ import path from "path";
 
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB
 const SUPABASE_BUCKET = "dentora-private";
-let bucketEnsured = false;
 
 const ALLOWED_MIME_TYPES = new Set([
   "image/png",
@@ -19,34 +18,38 @@ function getSupabaseStorageConfig(): { url: string; serviceKey: string } | null 
   if (url && serviceKey) {
     return { url, serviceKey };
   }
+  if (url || serviceKey) {
+    throw new Error("Private remote storage configuration is incomplete");
+  }
+  if (process.env.VERCEL && process.env.NEXT_PUBLIC_DEMO_MODE !== "true") {
+    throw new Error("Persistent private storage is required for non-demo Vercel deployments");
+  }
   return null;
 }
 
-async function ensureSupabaseBucket(url: string, serviceKey: string): Promise<void> {
-  if (bucketEnsured) return;
-  const res = await fetch(`${url}/storage/v1/bucket`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${serviceKey}`,
-      apikey: serviceKey,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      id: SUPABASE_BUCKET,
-      name: SUPABASE_BUCKET,
-      public: false,
-    }),
-  });
-  if (res.status === 200 || res.status === 201 || res.status === 409) {
-    bucketEnsured = true;
-    return;
+async function requirePrivateBucket(url: string, serviceKey: string, allowCreate = false): Promise<void> {
+  const root = `${url}/storage/v1/bucket`;
+  const headers = { Authorization: `Bearer ${serviceKey}`, apikey: serviceKey };
+  const get = () => fetch(`${root}/${SUPABASE_BUCKET}`, { headers, cache: "no-store" });
+  let settings = await get();
+  if (settings.status === 404 && allowCreate) {
+    const created = await fetch(root, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ id: SUPABASE_BUCKET, name: SUPABASE_BUCKET, public: false }),
+    });
+    if (!created.ok) {
+      const data = await created.json().catch(() => null);
+      if (created.status !== 409 && !String(data?.message ?? "").toLowerCase().includes("already exists")) {
+        throw new Error(`Failed to provision private storage bucket (${created.status})`);
+      }
+    }
+    settings = await get();
   }
-  const text = await res.text().catch(() => "");
-  if (text.toLowerCase().includes("already exists")) {
-    bucketEnsured = true;
-    return;
+  const bucket = await settings.json().catch(() => null);
+  if (!settings.ok || bucket?.public !== false) {
+    throw new Error("Document bucket was not confirmed private");
   }
-  throw new Error(`Failed to ensure Supabase private storage bucket (${res.status}): ${text}`);
 }
 
 function validateStorageKey(storageKey: string): string {
@@ -117,7 +120,7 @@ export async function savePrivateFile(params: {
 
   const supabase = getSupabaseStorageConfig();
   if (supabase) {
-    await ensureSupabaseBucket(supabase.url, supabase.serviceKey);
+    await requirePrivateBucket(supabase.url, supabase.serviceKey, true);
     const mime = detectMimeByMagicBytes(params.buffer) || "application/octet-stream";
     const res = await fetch(`${supabase.url}/storage/v1/object/${SUPABASE_BUCKET}/${fileKey}`, {
       method: "POST",
@@ -130,8 +133,7 @@ export async function savePrivateFile(params: {
       body: new Uint8Array(params.buffer),
     });
     if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      throw new Error(`Failed to upload private file (${res.status}): ${text}`);
+      throw new Error(`Failed to upload private file (${res.status})`);
     }
     return fileKey;
   }
@@ -151,6 +153,7 @@ export async function readPrivateFile(storageKey: string): Promise<Buffer> {
   const safeKey = validateStorageKey(storageKey);
   const supabase = getSupabaseStorageConfig();
   if (supabase) {
+    await requirePrivateBucket(supabase.url, supabase.serviceKey);
     const res = await fetch(`${supabase.url}/storage/v1/object/${SUPABASE_BUCKET}/${safeKey}`, {
       method: "GET",
       headers: {
@@ -176,6 +179,7 @@ export async function deletePrivateFile(storageKey: string): Promise<void> {
   const safeKey = validateStorageKey(storageKey);
   const supabase = getSupabaseStorageConfig();
   if (supabase) {
+    await requirePrivateBucket(supabase.url, supabase.serviceKey);
     await fetch(`${supabase.url}/storage/v1/object/${SUPABASE_BUCKET}/${safeKey}`, {
       method: "DELETE",
       headers: {
