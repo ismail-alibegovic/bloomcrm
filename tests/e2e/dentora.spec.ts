@@ -14,8 +14,12 @@ test.describe("Dentora E2E Workflows & Visual QA", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, "01-login-1440.png"), fullPage: true });
 
-    // Quick-fill dr. stom. Haris Efović and submit
-    await page.getByRole("button", { name: /Haris Efović/i }).click();
+    // The public preview presents a single dentist shortcut, not an admin or owner shortcut.
+    const demo = page.getByRole("button", { name: /Demo nalog|Demo account/i });
+    await expect(demo).toHaveCount(1);
+    await expect(page.getByRole("button", { name: /other demo accounts|ostali demo nalozi/i })).toHaveCount(0);
+    await demo.click();
+    await expect(page.getByRole("textbox", { name: /e-mail|email/i })).toHaveValue("tarik.kovacevic@bloomdent.ba");
     await page.getByRole("button", { name: /Prijavi se|Sign in/i }).click();
 
     await page.waitForURL("**/");
