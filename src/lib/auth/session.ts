@@ -2,16 +2,10 @@ import crypto from "crypto";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db/prisma";
+import { getSessionSecretKey } from "./session-secret";
 
 export const SESSION_COOKIE_NAME = "dentora_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
-
-function getSecretKey(): Uint8Array {
-  const secret =
-    process.env.AUTH_SECRET ||
-    "dentora-fallback-dev-secret-do-not-use-in-production-32b";
-  return new TextEncoder().encode(secret);
-}
 
 export function hashToken(token: string): string {
   return crypto.createHash("sha256").update(token).digest("hex");
@@ -28,6 +22,7 @@ export async function createSession(params: {
   ipAddress?: string | null;
   userAgent?: string | null;
 }): Promise<{ token: string; sessionId: string; expiresAt: Date }> {
+  const secretKey = getSessionSecretKey();
   const rawToken = crypto.randomBytes(32).toString("hex");
   const tokenHash = hashToken(rawToken);
   const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000);
@@ -51,7 +46,7 @@ export async function createSession(params: {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(expiresAt)
-    .sign(getSecretKey());
+    .sign(secretKey);
 
   return { token: jwt, sessionId: session.id, expiresAt };
 }
@@ -60,7 +55,7 @@ export async function verifySessionJwt(
   jwtToken: string,
 ): Promise<{ sessionId: string; userId: string; rawJti: string } | null> {
   try {
-    const { payload } = await jwtVerify(jwtToken, getSecretKey());
+    const { payload } = await jwtVerify(jwtToken, getSessionSecretKey(), { algorithms: ["HS256"] });
     if (
       typeof payload.sid !== "string" ||
       typeof payload.sub !== "string" ||
