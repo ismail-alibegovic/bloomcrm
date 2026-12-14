@@ -4,12 +4,10 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Calendar,
-  ChevronDown,
   Eye,
   EyeOff,
   Lock,
   Mail,
-  ShieldAlert,
   ShieldCheck,
   Sparkles,
   Stethoscope,
@@ -18,7 +16,6 @@ import { toast } from "sonner";
 import { BRAND_CONFIG } from "@/config/brand";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { translateApiError } from "@/lib/i18n/api-errors";
-import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { BrandCloverMark } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
@@ -26,15 +23,9 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/states";
 
-const DEMO_ACCOUNTS = [
-  { roleKey: "ownerBloomDent", displayName: "dr. stom. Haris Efović", email: "haris.efovic@bloomdent.ba" },
-  { roleKey: "dentistBloomDent", displayName: "Dr. Tarik Kovačević", email: "tarik.kovacevic@bloomdent.ba" },
-  { roleKey: "receptionistBloomDent", displayName: "Selma Mujić", email: "selma.mujic@bloomdent.ba" },
-  { roleKey: "accountantBloomDent", displayName: "Adnan Smajić", email: "adnan.smajic@bloomdent.ba" },
-  { roleKey: "assistantBloomDent", displayName: "Amina Suljić", email: "amina.suljic@bloomdent.ba" },
-  { roleKey: "ownerVrbas", displayName: "Dr. Marko Petrović", email: "marko.petrovic@vrbas.demo" },
-  { roleKey: "platformAdmin", displayName: "Platform Administrator", email: "admin@dentora.demo" },
-] as const;
+// Public preview shortcuts must never target a clinic owner or a platform administrator.
+const PUBLIC_DEMO_EMAIL = "tarik.kovacevic@bloomdent.ba";
+const PUBLIC_DEMO_PASSWORD = "DentoraDemo2026!";
 
 export default function LoginPage() {
   const { t, locale, setLocale } = useI18n();
@@ -44,12 +35,8 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [showAllDemo, setShowAllDemo] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const primaryDemo = DEMO_ACCOUNTS[0];
-  const otherDemos = DEMO_ACCOUNTS.slice(1);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,9 +78,9 @@ export default function LoginPage() {
     }
   };
 
-  const applyDemoCredentials = (demoEmail: string) => {
-    setEmail(demoEmail);
-    setPassword("DentoraDemo2026!");
+  const applyDemoCredentials = () => {
+    setEmail(PUBLIC_DEMO_EMAIL);
+    setPassword(PUBLIC_DEMO_PASSWORD);
     setError(null);
   };
 
@@ -239,29 +226,33 @@ export default function LoginPage() {
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-text-secondary">
+                <label htmlFor="clinic-email" className="mb-1.5 block text-xs font-medium text-text-secondary">
                   {t.auth.email}
                 </label>
                 <div className="relative">
                   <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
                   <Input
+                    id="clinic-email"
                     type="email"
+                    autoComplete="username"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="haris.efovic@bloomdent.ba"
+                    placeholder={t.auth.email}
                     className="pl-10 h-11"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-text-secondary">
+                <label htmlFor="clinic-password" className="mb-1.5 block text-xs font-medium text-text-secondary">
                   {t.auth.password}
                 </label>
                 <div className="relative">
                   <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
                   <Input
+                    id="clinic-password"
+                    autoComplete="current-password"
                     type={showPassword ? "text" : "password"}
                     required
                     value={password}
@@ -302,25 +293,22 @@ export default function LoginPage() {
                     {t.auth.demoAccountsTitle}
                   </h2>
                 </div>
-                <span className="rounded-full bg-oak-subtle border border-oak/30 px-2.5 py-0.5 text-[11px] font-semibold text-text-primary">
-                  DentoraDemo2026!
-                </span>
               </div>
+              <p className="text-xs text-text-secondary">{t.auth.demoAccountsHint}</p>
 
-              {/* Primary always-visible quick fill button */}
               <button
                 type="button"
-                onClick={() => applyDemoCredentials(primaryDemo.email)}
+                onClick={applyDemoCredentials}
                 className="flex min-h-[48px] w-full items-center justify-between gap-3 rounded-panel border border-border bg-surface-elevated/70 px-3.5 py-2.5 text-left transition-colors hover:border-primary/40 hover:bg-olive-soft/60"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <Avatar name={primaryDemo.displayName} size="sm" color="#65744D" />
+                  <Avatar name={t.auth.publicDemoName} size="sm" color="#65744D" />
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-text-primary truncate">
-                      {primaryDemo.displayName}
+                      {t.auth.publicDemoName}
                     </p>
                     <p className="text-[11px] text-text-muted truncate">
-                      {t.auth.demoRoleShort[primaryDemo.roleKey]}
+                      {t.auth.publicDemoRole}
                     </p>
                   </div>
                 </div>
@@ -329,55 +317,6 @@ export default function LoginPage() {
                 </span>
               </button>
 
-              {/* Toggle for remaining 6 demo accounts */}
-              <button
-                type="button"
-                onClick={() => setShowAllDemo((prev) => !prev)}
-                aria-expanded={showAllDemo}
-                className="flex min-h-[40px] w-full items-center justify-between rounded-control px-1 text-xs font-medium text-text-secondary hover:text-text-primary transition-colors"
-              >
-                <span>
-                  {showAllDemo
-                    ? t.auth.hideDemoAccounts
-                    : `${t.auth.moreDemoAccounts} (${otherDemos.length})`}
-                </span>
-                <ChevronDown
-                  className={cn(
-                    "h-4 w-4 transition-transform duration-150",
-                    showAllDemo && "rotate-180",
-                  )}
-                />
-              </button>
-
-              {showAllDemo && (
-                <div className="space-y-3 pt-1">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {otherDemos.map((acc) => (
-                      <button
-                        key={acc.email}
-                        type="button"
-                        onClick={() => applyDemoCredentials(acc.email)}
-                        className="flex min-h-[48px] flex-col justify-center rounded-control border border-border bg-surface-elevated/50 px-3 py-2 text-left transition-colors hover:border-primary/40 hover:bg-olive-soft/50 min-w-0"
-                      >
-                        <span className="text-xs font-semibold text-text-primary truncate w-full">
-                          {acc.displayName}
-                        </span>
-                        <span className="text-[10px] text-text-muted truncate w-full mt-0.5">
-                          {t.auth.demoRoleShort[acc.roleKey]}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="flex items-start gap-2 rounded-control border border-oak/35 bg-oak-subtle px-3 py-2 text-[11px] text-text-primary">
-                    <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5 text-oak" />
-                    <span>
-                      {t.auth.demoPasswordLabel}: <strong>DentoraDemo2026!</strong>.{" "}
-                      {t.brand.demoBanner}.
-                    </span>
-                  </div>
-                </div>
-              )}
             </div>
           )}
 

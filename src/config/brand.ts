@@ -4,7 +4,7 @@ export const BRAND_CONFIG = {
   supportedLocales: ["bs", "en"] as const,
   defaultTimezone: "Europe/Sarajevo",
   defaultCurrency: "BAM",
-  demoMode: process.env.NEXT_PUBLIC_DEMO_MODE !== "false",
+  demoMode: process.env.NEXT_PUBLIC_DEMO_MODE === "true",
 };
 
 export type AppLocale = (typeof BRAND_CONFIG.supportedLocales)[number];
